@@ -8,7 +8,6 @@ import {
   CREVICE_SIDE_WALL_STACK_OFFSET,
   CREVICE_VALIDATION_EPSILON,
   GROUPER_SLOT_PROBABILITY,
-  MORAY_SLOT_PROBABILITY,
   ROCK_EMBED_FRACTION,
   ROCK_FORMATIONS,
   ROCK_MAX_EMBED_FACTOR,
@@ -171,11 +170,7 @@ export function createTerrain() {
 export function assignCreviceSlots(crevices, rng) {
   return crevices.map((crevice) => {
     const roll = rng.next();
-    const slot = roll < GROUPER_SLOT_PROBABILITY
-      ? 'grouper'
-      : roll < GROUPER_SLOT_PROBABILITY + MORAY_SLOT_PROBABILITY
-        ? 'moray'
-        : 'empty';
+    const slot = roll < GROUPER_SLOT_PROBABILITY ? 'grouper' : 'empty';
     return { ...crevice, slot };
   });
 }

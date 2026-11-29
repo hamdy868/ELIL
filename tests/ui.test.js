@@ -82,12 +82,10 @@ test('AC-8.10/T13: blackout darkens gradually, then allows the result screen', (
   assert.equal(end.showResult, true);
 });
 
-test('AC-8.3/T13: jellyfish touch and moray bite trigger the same short red flash', () => {
+test('AC-8.3/T13: jellyfish touch triggers the short red flash', () => {
   const jellyfish = getDamageFlashHud({ jellyfishTouched: true });
-  const moray = getDamageFlashHud({ morayBitten: true });
   const inactive = getDamageFlashHud({ remaining: 0 });
   assert.equal(jellyfish.color, '#ff3b30');
-  assert.equal(moray.alpha, jellyfish.alpha);
   assert.ok(jellyfish.alpha > 0);
   assert.equal(inactive.alpha, 0);
   assert.ok(getDamageFlashHud({ remaining: jellyfish.duration / 2 }).alpha > 0);

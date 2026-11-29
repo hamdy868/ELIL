@@ -2,9 +2,12 @@ import {
   AIMING_FLEE_MULT,
   CREATURE_SPAWN_ATTEMPTS,
   CREATURE_SPAWN_EDGE_MARGIN,
+  CREATURE_MIN_DEPTH,
   DEEP_CREATURE_MIN_DEPTH,
   DEEP_CREATURE_SEABED_CLEARANCE,
   DEEP_DENTEX_COUNT,
+  DEEP_SEABREAM_COUNT,
+  DEEP_SARDINE_SCHOOL_COUNT,
   DEEP_JELLYFISH_COUNT,
   WORLD_DEPTH,
   DENTEX_FLEE_SPEED_MULT,
@@ -26,7 +29,9 @@ import {
   JELLYFISH_DRIFT_SPEED,
   JELLYFISH_MAX_DEPTH,
   JELLYFISH_MIN_DEPTH,
+  JELLYFISH_HOME_RADIUS,
   SHALLOW_JELLYFISH_COUNT,
+  SHALLOW_SARDINE_SCHOOL_COUNT,
   GROUPER_BACK_OFFSET,
   GROUPER_EMERGE_DISTANCE,
   GROUPER_EMERGE_TIME,
@@ -45,6 +50,8 @@ import {
   SHALLOW_FISH_MAX_DEPTH,
   SHALLOW_FISH_MIN_DEPTH,
   SHALLOW_SEABREAM_COUNT,
+  SARDINE_VALUE,
+  SEABREAM_VALUE,
   SPEED_NORMAL,
   WORLD_WIDTH,
 } from './constants.js';
@@ -58,6 +65,14 @@ function defaultSizeFor(type) {
   if (type === 'sardine') return 'small';
   if (type === 'seabream') return 'medium';
   return 'large';
+}
+
+function defaultValueFor(type) {
+  if (type === 'sardine') return SARDINE_VALUE;
+  if (type === 'seabream') return SEABREAM_VALUE;
+  if (type === 'dentex') return DENTEX_VALUE;
+  if (type === 'grouper') return GROUPER_VALUE;
+  return 0;
 }
 
 function radiusFor(type, size) {
@@ -84,9 +99,10 @@ export function createFish({
   schoolId = null,
   schoolOffsetX = 0,
   schoolOffsetY = 0,
+  zone = null,
   fleeSpeed = fleeSpeedMultiplier(type),
   rock = null,
-  value = type === 'dentex' ? DENTEX_VALUE : 0,
+  value = defaultValueFor(type),
 } = {}) {
   return {
     id: id ?? `${type}-${x}-${y}`,
@@ -106,6 +122,7 @@ export function createFish({
     schoolId,
     schoolOffsetX,
     schoolOffsetY,
+    zone,
     rockX: rock?.x ?? null,
     rockY: rock?.y ?? null,
     rockRadius: rock?.radius ?? 0,
@@ -132,6 +149,7 @@ export function createGrouper(crevice) {
       rock: null,
     }),
     value: GROUPER_VALUE,
+    zone: 'DEEP',
     creviceId: crevice.id,
     frontX,
     frontY,
@@ -153,6 +171,16 @@ export function fleeDistance(fish, weaponRaised = false) {
 
 function distanceBetween(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function keepCreatureInWater(creature, terrain) {
+  if (!terrain?.seabed?.length) return creature;
+  const minY = CREATURE_MIN_DEPTH;
+  const maxY = Math.max(minY, getSeabedDepth(terrain, creature.x) - creature.radius);
+  const y = Math.max(minY, Math.min(maxY, creature.y));
+  return y === creature.y
+    ? creature
+    : { ...creature, y, velocityY: y < creature.y ? Math.min(0, creature.velocityY ?? 0) : Math.max(0, creature.velocityY ?? 0) };
 }
 
 function fleeDirection(fish, player, rocks = []) {
@@ -245,12 +273,21 @@ export function stepFish(fish, context = {}) {
   if (fish.type === 'jellyfish') {
     const dt = context.dt ?? 0;
     const bobTime = (fish.bobTime ?? 0) + dt;
-    const x = fish.x + (fish.velocityX || JELLYFISH_DRIFT_SPEED) * dt;
-    const desiredY = fish.homeY + Math.sin(bobTime * JELLYFISH_BOB_ANGULAR_SPEED) * JELLYFISH_BOB_AMPLITUDE;
-    const y = context.terrain
-      ? Math.min(desiredY, getSeabedDepth(context.terrain, x) - DEEP_CREATURE_SEABED_CLEARANCE)
-      : desiredY;
-    return { ...fish, x, y, bobTime, velocityX: fish.velocityX || JELLYFISH_DRIFT_SPEED };
+    const drift = fish.velocityX || JELLYFISH_DRIFT_SPEED;
+    let x = fish.x + drift * dt;
+    let y = fish.homeY + Math.sin(bobTime * JELLYFISH_BOB_ANGULAR_SPEED) * JELLYFISH_BOB_AMPLITUDE;
+    let offsetX = x - fish.homeX;
+    let offsetY = y - fish.homeY;
+    const fromHome = Math.hypot(offsetX, offsetY);
+    if (fromHome > JELLYFISH_HOME_RADIUS) {
+      offsetX *= JELLYFISH_HOME_RADIUS / fromHome;
+      offsetY *= JELLYFISH_HOME_RADIUS / fromHome;
+      x = fish.homeX + offsetX;
+      y = fish.homeY + offsetY;
+    }
+    const bounded = keepCreatureInWater({ ...fish, x, y, bobTime }, context.terrain);
+    const velocityX = Math.abs(x - fish.homeX) >= JELLYFISH_HOME_RADIUS ? -drift : drift;
+    return { ...bounded, velocityX };
   }
   if (fish.type === 'dentex') {
     const dt = context.dt ?? 0;
@@ -338,15 +375,15 @@ export function stepFish(fish, context = {}) {
   return advanceFish(fish, context);
 }
 
-function spawnOpenWaterCreatures({ terrain, rng, type, count, minDepth, maxDepth, zone }) {
+function spawnOpenWaterCreatures({ terrain, rng, type, count, minDepth, maxDepth, zone, radius }) {
   const creatures = [];
   for (let index = 0; index < count; index++) {
-    let x = CREATURE_SPAWN_EDGE_MARGIN;
+    let x = CREATURE_SPAWN_EDGE_MARGIN + radius;
     let y = minDepth;
     for (let attempt = 0; attempt < CREATURE_SPAWN_ATTEMPTS; attempt++) {
-      x = CREATURE_SPAWN_EDGE_MARGIN + rng.next() * (WORLD_WIDTH - CREATURE_SPAWN_EDGE_MARGIN * 2);
+      x = CREATURE_SPAWN_EDGE_MARGIN + radius + rng.next() * (WORLD_WIDTH - (CREATURE_SPAWN_EDGE_MARGIN + radius) * 2);
       const seabed = getSeabedDepth(terrain, x);
-      const validMaxDepth = Math.min(maxDepth, seabed - DEEP_CREATURE_SEABED_CLEARANCE);
+      const validMaxDepth = Math.min(maxDepth, seabed - DEEP_CREATURE_SEABED_CLEARANCE - radius);
       if (validMaxDepth < minDepth) continue;
       y = minDepth + rng.next() * Math.max(0, validMaxDepth - minDepth);
       const clearOfRocks = !(terrain?.rocks ?? []).some((rock) =>
@@ -354,9 +391,9 @@ function spawnOpenWaterCreatures({ terrain, rng, type, count, minDepth, maxDepth
       );
       if (clearOfRocks) break;
     }
-    if (getSeabedDepth(terrain, x) - DEEP_CREATURE_SEABED_CLEARANCE < minDepth) {
-      x = WORLD_WIDTH - CREATURE_SPAWN_EDGE_MARGIN;
-      y = minDepth;
+    if (y + radius > getSeabedDepth(terrain, x) - DEEP_CREATURE_SEABED_CLEARANCE) {
+      x = WORLD_WIDTH - CREATURE_SPAWN_EDGE_MARGIN - radius;
+      y = Math.min(maxDepth, Math.max(minDepth, getSeabedDepth(terrain, x) - DEEP_CREATURE_SEABED_CLEARANCE - radius));
     }
     creatures.push({
       ...createFish({
@@ -364,6 +401,7 @@ function spawnOpenWaterCreatures({ terrain, rng, type, count, minDepth, maxDepth
         type,
         x,
         y,
+        radius,
         fleeSpeed: type === 'dentex' ? DENTEX_FLEE_SPEED_MULT : undefined,
       }),
       zone,
@@ -383,16 +421,52 @@ export function spawnJellyfish({ terrain, rng = createRng(FISH_DEFAULT_SEED), zo
     minDepth,
     maxDepth: zone === 'SHALLOW' ? JELLYFISH_MAX_DEPTH : WORLD_DEPTH - DEEP_CREATURE_SEABED_CLEARANCE,
     zone,
+    radius: GENERIC_FISH_HIT_RADIUS,
   });
 }
 
-/** Spawn seeded deep dentex and one deep jellyfish above the seabed. */
+function spawnSardineSchools({ terrain, rng, count, zone }) {
+  const schools = [];
+  for (let index = 0; index < count; index++) {
+    let y;
+    let x;
+    if (zone === 'SHALLOW') {
+      const margin = CREATURE_SPAWN_EDGE_MARGIN + SARDINE_SCHOOL_SPREAD;
+      x = margin + rng.next() * (WORLD_WIDTH - margin * 2);
+      y = SHALLOW_FISH_MIN_DEPTH + SARDINE_SCHOOL_SPREAD +
+        rng.next() * (SHALLOW_FISH_MAX_DEPTH - SHALLOW_FISH_MIN_DEPTH - 2 * SARDINE_SCHOOL_SPREAD);
+    } else {
+      const radius = SARDINE_SCHOOL_SPREAD + SARDINE_HIT_RADIUS;
+      const [anchor] = spawnOpenWaterCreatures({
+        terrain, rng, type: 'sardine', count: 1,
+        minDepth: DEEP_CREATURE_MIN_DEPTH,
+        maxDepth: WORLD_DEPTH - DEEP_CREATURE_SEABED_CLEARANCE,
+        zone,
+        radius,
+      });
+      x = anchor.x;
+      y = anchor.y;
+    }
+    const schoolId = `sardine-school-${zone.toLowerCase()}-${index}`;
+    schools.push(...createSardineSchool({ x, y, rng, schoolId, zone }));
+  }
+  return schools;
+}
+
+/** Spawn seeded deep open-water creatures and one sardine school. */
 export function spawnDeepFish({ terrain, rng = createRng(FISH_DEFAULT_SEED) } = {}) {
   return [
     ...spawnOpenWaterCreatures({
       terrain, rng, type: 'dentex', count: DEEP_DENTEX_COUNT,
       minDepth: DEEP_CREATURE_MIN_DEPTH, maxDepth: WORLD_DEPTH - DEEP_CREATURE_SEABED_CLEARANCE, zone: 'DEEP',
+      radius: GENERIC_FISH_HIT_RADIUS,
     }),
+    ...spawnOpenWaterCreatures({
+      terrain, rng, type: 'seabream', count: DEEP_SEABREAM_COUNT,
+      minDepth: DEEP_CREATURE_MIN_DEPTH, maxDepth: WORLD_DEPTH - DEEP_CREATURE_SEABED_CLEARANCE, zone: 'DEEP',
+      radius: SEABREAM_HIT_RADIUS,
+    }),
+    ...spawnSardineSchools({ terrain, rng, count: DEEP_SARDINE_SCHOOL_COUNT, zone: 'DEEP' }),
     ...spawnJellyfish({ terrain, rng, zone: 'DEEP', count: DEEP_JELLYFISH_COUNT }),
   ];
 }
@@ -441,11 +515,11 @@ export function stepFishPopulation(fishList = [], context = {}, dt = context.dt 
       });
     }
   }
-  return results;
+  return results.map((creature) => keepCreatureInWater(creature, context.terrain));
 }
 
 /** Create one moving school whose members share speed and flee state. */
-export function createSardineSchool({ x = 0, y = 0, rng } = {}) {
+export function createSardineSchool({ x = 0, y = 0, rng, schoolId = 'sardine-school', zone } = {}) {
   const source = rng ?? createRng(FISH_DEFAULT_SEED);
   const startAngle = source.next() * Math.PI * 2;
   return Array.from({ length: SARDINE_SCHOOL_SIZE }, (_, index) => {
@@ -453,23 +527,21 @@ export function createSardineSchool({ x = 0, y = 0, rng } = {}) {
     const offsetX = Math.cos(angle) * SARDINE_SCHOOL_SPREAD;
     const offsetY = Math.sin(angle) * SARDINE_SCHOOL_SPREAD;
     return createFish({
-      id: `sardine-${index}`,
+      id: `${schoolId}-fish-${index}`,
       type: 'sardine',
       x: x + offsetX,
       y: y + offsetY,
-      schoolId: 'sardine-school',
+      schoolId,
       schoolOffsetX: offsetX,
       schoolOffsetY: offsetY,
+      zone,
     });
   });
 }
 
-/** Spawn the shallow-zone sardine school and seabream using an injected seeded RNG. */
+/** Spawn seeded shallow sardine schools and seabream. */
 export function spawnShallowFish({ terrain, rng = createRng(FISH_DEFAULT_SEED) } = {}) {
-  const schoolX = SARDINE_SCHOOL_SPREAD + rng.next() * (WORLD_WIDTH - 2 * SARDINE_SCHOOL_SPREAD);
-  const schoolY = SHALLOW_FISH_MIN_DEPTH + SARDINE_SCHOOL_SPREAD +
-    rng.next() * (SHALLOW_FISH_MAX_DEPTH - SHALLOW_FISH_MIN_DEPTH - 2 * SARDINE_SCHOOL_SPREAD);
-  const sardines = createSardineSchool({ x: schoolX, y: schoolY, rng });
+  const sardines = spawnSardineSchools({ terrain, rng, count: SHALLOW_SARDINE_SCHOOL_COUNT, zone: 'SHALLOW' });
   const shallowRocks = (terrain?.rocks ?? []).filter((rock) => zoneAt(rock.y) === 'SHALLOW');
   const seabream = Array.from({ length: SHALLOW_SEABREAM_COUNT }, (_, index) => {
     const rock = shallowRocks[Math.floor(rng.next() * shallowRocks.length)] ?? null;
@@ -485,6 +557,7 @@ export function spawnShallowFish({ terrain, rng = createRng(FISH_DEFAULT_SEED) }
       x,
       y,
       rock,
+      zone: 'SHALLOW',
     });
   });
 

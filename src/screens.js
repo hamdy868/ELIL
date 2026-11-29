@@ -384,8 +384,7 @@ function getInstructionsPages() {
       lines: [
         `Sardine: ${SARDINE_VALUE}; white seabream: ${SEABREAM_VALUE}; grouper: ${GROUPER_VALUE}; dentex: ${DENTEX_VALUE}.`,
         'Jellyfish drain oxygen and slow you briefly. Avoid touching them.',
-        'Moray eels hide in crevices and strike when you come close.',
-        'Crevices may hold a valuable grouper, a moray eel, or nothing.',
+        'Crevices may hold a valuable grouper or nothing.',
       ],
     },
   ];

@@ -14,8 +14,6 @@ import {
   GROUPER_FRAME_WIDTH_PX,
   JELLYFISH_FRAME_HEIGHT_PX,
   JELLYFISH_FRAME_WIDTH_PX,
-  MORAY_FRAME_HEIGHT_PX,
-  MORAY_FRAME_WIDTH_PX,
   SARDINE_FRAME_HEIGHT_PX,
   SARDINE_FRAME_WIDTH_PX,
   SEABREAM_FRAME_HEIGHT_PX,
@@ -30,7 +28,6 @@ const SPRITE_DEFINITIONS = {
   grouper: { key: 'grouper', frameCount: FISH_FRAME_COUNT, frameWidth: GROUPER_FRAME_WIDTH_PX, frameHeight: GROUPER_FRAME_HEIGHT_PX },
   dentex: { key: 'dentex', frameCount: FISH_FRAME_COUNT, frameWidth: DENTEX_FRAME_WIDTH_PX, frameHeight: DENTEX_FRAME_HEIGHT_PX },
   jellyfish: { key: 'jellyfish', frameCount: CREATURE_FRAME_COUNT, frameWidth: JELLYFISH_FRAME_WIDTH_PX, frameHeight: JELLYFISH_FRAME_HEIGHT_PX },
-  moray: { key: 'moray', frameCount: CREATURE_FRAME_COUNT, frameWidth: MORAY_FRAME_WIDTH_PX, frameHeight: MORAY_FRAME_HEIGHT_PX },
 };
 
 /** Select an animation frame without depending on browser rendering. */
@@ -71,7 +68,7 @@ export function getDiverSpritePose({ diver, mouseX = null, mouseY = null, weapon
 export function getFishSpritePose(entity, elapsedTime = 0) {
   const definition = getSpriteDefinition(entity?.type);
   if (!definition) return null;
-  const framesPerSecond = entity.type === 'jellyfish' || entity.type === 'moray'
+  const framesPerSecond = entity.type === 'jellyfish'
     ? CREATURE_ANIMATION_FPS
     : FISH_ANIMATION_FPS;
   return {

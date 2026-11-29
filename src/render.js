@@ -4,7 +4,6 @@ import {
   CANVAS_WIDTH,
   DIVER_RADIUS,
   GROUPER_DRAW_SIZE_PX,
-  MORAY_MARKER_SIZE_PX,
   SARDINE_DRAW_SIZE_PX,
   SEABREAM_DRAW_SIZE_PX,
   OXYGEN_BAR_HEIGHT,
@@ -24,43 +23,20 @@ import {
   EAR_STAGE_PAIN,
   PAIN_SWAY_AMPLITUDE_PX,
   PAIN_SWAY_HZ,
-  WORLD_WIDTH,
-  PARALLAX_FAR_COLOR,
-  PARALLAX_FAR_HAZE,
-  PARALLAX_FAR_RUINS,
-  PARALLAX_HAZE_ALPHA,
-  PARALLAX_HAZE_BAND_HEIGHT,
-  PARALLAX_HAZE_DEPTHS,
-  PARALLAX_MID_COLOR,
-  PARALLAX_MID_ROCKS,
-  PARALLAX_MID_GRASS_COLOR,
-  PARALLAX_MID_SEAGRASS,
-  PARALLAX_NEAR_COLOR,
-  PARALLAX_NEAR_SEAGRASS,
-  PARALLAX_GRASS_WIDTH,
-  PARALLAX_MIN_PIXEL_SIZE_PX,
-  PARALLAX_GRASS_BLADE_OFFSETS,
-  PARALLAX_GRASS_HEIGHT_MULTIPLIERS,
   DIVER_FRAME_HEIGHT_PX,
   DIVER_FRAME_WIDTH_PX,
-  MORAY_FRAME_HEIGHT_PX,
-  MORAY_FRAME_WIDTH_PX,
   SPRITE_TILE_SIZE_PX,
   SEAGRASS_DRAW_HEIGHT_PX,
   SEAGRASS_DRAW_WIDTH_PX,
-  SEAGRASS_PLACEHOLDER_STEM_WIDTH_PX,
-  SEAGRASS_PLACEHOLDER_STEM_HEIGHT_PX,
   SEAGRASS_WORLD_X,
-  SEAGRASS_PLACEHOLDER_BLADE_OFFSETS_PX,
-  SEAGRASS_PLACEHOLDER_HEIGHT_MULTIPLIERS,
-  CREATURE_ANIMATION_FPS,
-  CREATURE_FRAME_COUNT,
+  WATER_BACKGROUND_WIDTH_PX,
+  WATER_BACKGROUND_HEIGHT_PX,
+  WATER_BACKGROUND_SCROLL_SPEED,
   SPEARGUN_LINE_COLOR,
   SPEARGUN_LINE_LENGTH_PX,
   SPEARGUN_LINE_WIDTH_PX,
 } from './constants.js';
 import { darknessAt, isCreatureVisible, lightRadius } from './lighting.js';
-import { getParallaxLayerOffsets } from './parallax.js';
 import { getSeabedDepth } from './world.js';
 import { getAnimationFrameIndex, getDiverSpritePose, getFishSpritePose } from './sprites.js';
 import {
@@ -136,20 +112,9 @@ export function renderDive(ctx, state, spriteImages = {}) {
     ctx.translate(swayX, 0);
   }
 
-  // Water background
-  ctx.fillStyle = '#0c3559';
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  drawWaterBackdrop(ctx, camera, spriteImages);
 
-  // Sky above depth 0
   const surfaceScreenY = Math.round((0 - camera.y) * PIXELS_PER_METER);
-  if (surfaceScreenY > 0) {
-    ctx.fillStyle = '#4fa3d1';
-    ctx.fillRect(0, 0, CANVAS_WIDTH, Math.min(CANVAS_HEIGHT, surfaceScreenY));
-  }
-
-  const parallax = getParallaxLayerOffsets(camera);
-  drawParallaxHaze(ctx, parallax.far.y);
-  drawParallaxRects(ctx, PARALLAX_FAR_RUINS, parallax.far, PARALLAX_FAR_COLOR);
 
   // Rocks as placeholder circles (drawn before seabed so embedded bottoms are hidden)
   if (terrain?.rocks?.length) {
@@ -204,9 +169,6 @@ export function renderDive(ctx, state, spriteImages = {}) {
       }
     }
   }
-
-  drawParallaxRects(ctx, PARALLAX_MID_ROCKS, parallax.mid, PARALLAX_MID_COLOR);
-  drawParallaxGrass(ctx, PARALLAX_MID_SEAGRASS, parallax.mid, PARALLAX_MID_GRASS_COLOR);
 
   // Boat placeholder at surface, x = BOAT_X
   const boatScreenX = Math.round((BOAT_X - camera.x) * PIXELS_PER_METER);
@@ -273,25 +235,6 @@ export function renderDive(ctx, state, spriteImages = {}) {
       drawFishPlaceholder(ctx, fish, screenX, screenY);
     }
   }
-  for (const marker of state.morayMarkers ?? []) {
-    const distance = Math.hypot(marker.x - diver.x, marker.y - diver.y);
-    if (!isCreatureVisible(diver.y, distance, lightRadius(state.flashlightLevel ?? 0))) continue;
-    const moraySprite = getLoadedSprite(spriteImages, 'moray');
-    const screenX = Math.round((marker.x - camera.x) * PIXELS_PER_METER);
-    const screenY = Math.round((marker.y - camera.y) * PIXELS_PER_METER);
-    if (moraySprite) {
-      const frame = getAnimationFrameIndex(state.elapsedTime ?? 0, CREATURE_ANIMATION_FPS, CREATURE_FRAME_COUNT);
-      drawSpriteFrame(ctx, moraySprite, frame, MORAY_FRAME_WIDTH_PX, MORAY_FRAME_HEIGHT_PX, MORAY_FRAME_WIDTH_PX, MORAY_FRAME_HEIGHT_PX, screenX, screenY, 'left');
-    } else {
-      ctx.fillStyle = '#e9c46a';
-      ctx.fillRect(
-        screenX - MORAY_MARKER_SIZE_PX / 2,
-        screenY - MORAY_MARKER_SIZE_PX / 2,
-        MORAY_MARKER_SIZE_PX,
-        MORAY_MARKER_SIZE_PX
-      );
-    }
-  }
   ctx.strokeStyle = '#f5f5f5';
   for (const arrow of hunting.arrows ?? []) {
     const x = (arrow.x - camera.x) * PIXELS_PER_METER;
@@ -301,9 +244,18 @@ export function renderDive(ctx, state, spriteImages = {}) {
     ctx.lineTo(x + arrow.dx * DIVER_RADIUS * PIXELS_PER_METER, y + arrow.dy * DIVER_RADIUS * PIXELS_PER_METER);
     ctx.stroke();
   }
-  drawParallaxGrass(ctx, PARALLAX_NEAR_SEAGRASS, parallax.near, PARALLAX_NEAR_COLOR);
   // The mask covers terrain and visible creatures equally; the clear circle keeps the diver lit.
   drawDarknessMask(ctx, diver, camera, darknessAt(diver.y), lightRadius(state.flashlightLevel ?? 0));
+  if (state.catchFeedback?.remaining > 0 && typeof ctx.fillText === 'function') {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '8px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      state.catchFeedback.text,
+      Math.round((state.catchFeedback.x - camera.x) * PIXELS_PER_METER),
+      Math.round((state.catchFeedback.y - camera.y) * PIXELS_PER_METER)
+    );
+  }
   if (typeof hunting.mouseX === 'number' && typeof hunting.mouseY === 'number') {
     const crossX = Math.round((hunting.mouseX - camera.x) * PIXELS_PER_METER);
     const crossY = Math.round((hunting.mouseY - camera.y) * PIXELS_PER_METER);
@@ -433,53 +385,17 @@ export function renderDive(ctx, state, spriteImages = {}) {
 
 }
 
-function drawParallaxHaze(ctx, verticalOffset) {
-  ctx.save();
-  ctx.globalAlpha = PARALLAX_HAZE_ALPHA;
-  ctx.fillStyle = PARALLAX_FAR_HAZE;
-  for (const depth of PARALLAX_HAZE_DEPTHS) {
-    const y = Math.round((depth + verticalOffset) * PIXELS_PER_METER);
-    ctx.fillRect(0, y, CANVAS_WIDTH, Math.max(PARALLAX_MIN_PIXEL_SIZE_PX, PARALLAX_HAZE_BAND_HEIGHT * PIXELS_PER_METER));
+function drawWaterBackdrop(ctx, camera, spriteImages) {
+  const image = getLoadedSprite(spriteImages, 'waterBackground');
+  if (!image) {
+    ctx.fillStyle = '#0c3559';
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    return;
   }
-  ctx.restore();
-}
-
-function drawParallaxRects(ctx, shapes, offset, color) {
-  ctx.fillStyle = color;
-  for (const shape of shapes) {
-    const x = wrapWorldX(shape.x + offset.x);
-    const y = Math.round((shape.y + offset.y) * PIXELS_PER_METER);
-    const width = Math.max(PARALLAX_MIN_PIXEL_SIZE_PX, Math.round(shape.width * PIXELS_PER_METER));
-    const height = Math.max(PARALLAX_MIN_PIXEL_SIZE_PX, Math.round(shape.height * PIXELS_PER_METER));
-    drawWrappedRect(ctx, x, y, width, height);
-  }
-}
-
-function drawParallaxGrass(ctx, plants, offset, color) {
-  ctx.fillStyle = color;
-  const width = Math.max(PARALLAX_MIN_PIXEL_SIZE_PX, Math.round(PARALLAX_GRASS_WIDTH * PIXELS_PER_METER));
-  for (const plant of plants) {
-    const baseX = wrapWorldX(plant.x + offset.x);
-    const baseY = Math.round((plant.y + offset.y) * PIXELS_PER_METER);
-    const height = plant.height * PIXELS_PER_METER;
-    for (let blade = 0; blade < PARALLAX_GRASS_BLADE_OFFSETS.length; blade += 1) {
-      const bladeX = wrapWorldX(baseX + PARALLAX_GRASS_BLADE_OFFSETS[blade]);
-      const bladeHeight = Math.max(PARALLAX_MIN_PIXEL_SIZE_PX, Math.round(height * PARALLAX_GRASS_HEIGHT_MULTIPLIERS[blade]));
-      drawWrappedRect(ctx, bladeX, baseY - bladeHeight, width, bladeHeight);
-    }
-  }
-}
-
-function wrapWorldX(x) {
-  return ((x % WORLD_WIDTH) + WORLD_WIDTH) % WORLD_WIDTH;
-}
-
-function drawWrappedRect(ctx, worldX, y, width, height) {
-  const screenX = worldX * PIXELS_PER_METER;
-  const period = WORLD_WIDTH * PIXELS_PER_METER;
-  for (const repeatOffset of [-period, 0, period]) {
-    ctx.fillRect(Math.round(screenX + repeatOffset), y, width, height);
-  }
+  const scroll = camera.x * WATER_BACKGROUND_SCROLL_SPEED * PIXELS_PER_METER;
+  const offset = -(scroll % WATER_BACKGROUND_WIDTH_PX);
+  ctx.drawImage(image, offset, 0, WATER_BACKGROUND_WIDTH_PX, WATER_BACKGROUND_HEIGHT_PX);
+  ctx.drawImage(image, offset + WATER_BACKGROUND_WIDTH_PX, 0, WATER_BACKGROUND_WIDTH_PX, WATER_BACKGROUND_HEIGHT_PX);
 }
 
 function getLoadedSprite(spriteImages, key) {
@@ -591,17 +507,6 @@ function drawShallowSeagrass(ctx, terrain, camera, spriteImages) {
         SEAGRASS_DRAW_WIDTH_PX,
         SEAGRASS_DRAW_HEIGHT_PX
       );
-    } else {
-      ctx.fillStyle = '#487b62';
-      for (let blade = 0; blade < SEAGRASS_PLACEHOLDER_BLADE_OFFSETS_PX.length; blade += 1) {
-        const bladeHeight = SEAGRASS_PLACEHOLDER_STEM_HEIGHT_PX * SEAGRASS_PLACEHOLDER_HEIGHT_MULTIPLIERS[blade];
-        ctx.fillRect(
-          screenX + SEAGRASS_PLACEHOLDER_BLADE_OFFSETS_PX[blade],
-          baselineY - bladeHeight,
-          SEAGRASS_PLACEHOLDER_STEM_WIDTH_PX,
-          bladeHeight
-        );
-      }
     }
   }
 }

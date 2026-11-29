@@ -97,9 +97,50 @@ test('AC-4.3: jellyfish drift slowly and bob around their home depth', () => {
   assert.ok(Math.abs(moved.y - jellyfish.homeY) < 0.3);
 });
 
+test('AC-4.12: jellyfish stays within its home radius near a raised or lowered weapon', async () => {
+  const { JELLYFISH_HOME_RADIUS } = await import('../src/constants.js');
+  const terrain = createTerrain();
+  assert.equal(JELLYFISH_HOME_RADIUS, 4);
+  const home = { x: 12, y: 8 };
+  let jellyfish = createFish({ type: 'jellyfish', x: home.x, y: home.y });
+  for (let frame = 0; frame < 600; frame++) {
+    jellyfish = stepFish(jellyfish, {
+      player: { x: jellyfish.x + 1, y: jellyfish.y },
+      weaponRaised: frame % 2 === 0,
+      terrain,
+      dt: 1 / 60,
+    });
+    assert.notEqual(jellyfish.state, 'FLEE');
+    assert.ok(Math.hypot(jellyfish.x - home.x, jellyfish.y - home.y) <= JELLYFISH_HOME_RADIUS);
+  }
+});
+
+test('AC-4.13: every spawned creature stays in the water over 120 seconds for seeds 1 to 20', async () => {
+  const { CREATURE_MIN_DEPTH } = await import('../src/constants.js');
+  assert.equal(CREATURE_MIN_DEPTH, 0.5);
+  for (let seed = 1; seed <= 20; seed++) {
+    const dive = createGameState({ seed });
+    let fish = dive.fish;
+    for (let frame = 0; frame < 120; frame++) {
+      fish = stepFishPopulation(fish, {
+        player: { x: 60, y: 1 },
+        playerSpeed: 1,
+        weaponRaised: false,
+        rocks: dive.terrain.rocks,
+        terrain: dive.terrain,
+        dt: 1,
+      }, 1);
+      for (const creature of fish) {
+        assert.ok(creature.y >= CREATURE_MIN_DEPTH, `seed ${seed}: ${creature.type} crossed the surface`);
+        assert.ok(creature.y + creature.radius <= getSeabedDepth(dive.terrain, creature.x), `seed ${seed}: ${creature.type} crossed the seabed`);
+      }
+    }
+  }
+});
+
 test('AC-4.6: sardine school moves and flees together; shallow spawns are seeded and above seabed', () => {
   const school = createSardineSchool({ x: 0, y: 10 });
-  assert.equal(SARDINE_SCHOOL_SIZE, 15);
+  assert.equal(SARDINE_SCHOOL_SIZE, 12);
   const beforeOffsets = school.map((fish) => ({
     x: fish.x - school[0].x,
     y: fish.y - school[0].y,
@@ -118,8 +159,9 @@ test('AC-4.6: sardine school moves and flees together; shallow spawns are seeded
   const first = spawnShallowFish({ terrain, rng: createRng(17) });
   const second = spawnShallowFish({ terrain, rng: createRng(17) });
   assert.deepEqual(first, second);
-  assert.equal(first.filter((fish) => fish.type === 'sardine').length, 15);
-  assert.equal(first.filter((fish) => fish.type === 'seabream').length, 4);
+  assert.equal(first.filter((fish) => fish.type === 'sardine').length, 24);
+  assert.equal(new Set(first.filter((fish) => fish.schoolId).map((fish) => fish.schoolId)).size, 2);
+  assert.equal(first.filter((fish) => fish.type === 'seabream').length, 8);
   for (const fish of first) {
     assert.ok(fish.y >= 2 && fish.y <= 13);
     assert.ok(fish.y + fish.radius < getSeabedDepth(terrain, fish.x));
@@ -130,10 +172,11 @@ test('AC-4.6: sardine school moves and flees together; shallow spawns are seeded
   )));
 
   const dive = createGameState({ seed: 17 });
-  assert.equal(dive.fish.filter((fish) => fish.type === 'sardine').length, 15);
-  assert.equal(dive.fish.filter((fish) => fish.type === 'seabream').length, 4);
+  assert.equal(dive.fish.filter((fish) => fish.type === 'sardine' && fish.zone === 'SHALLOW').length, 24);
+  assert.equal(new Set(dive.fish.filter((fish) => fish.type === 'sardine' && fish.zone === 'SHALLOW').map((fish) => fish.schoolId)).size, 2);
+  assert.equal(dive.fish.filter((fish) => fish.type === 'seabream' && fish.zone === 'SHALLOW').length, 8);
   assert.equal(dive.fish.filter((fish) => fish.type === 'jellyfish' && fish.zone === 'SHALLOW').length, 2);
-  assert.equal(dive.fish.filter((fish) => fish.type === 'dentex' && fish.zone === 'DEEP').length, 2);
+  assert.equal(dive.fish.filter((fish) => fish.type === 'dentex' && fish.zone === 'DEEP').length, 4);
   assert.equal(dive.fish.filter((fish) => fish.type === 'jellyfish' && fish.zone === 'DEEP').length, 1);
   assert.deepEqual(createGameState({ seed: 17 }).fish, dive.fish);
   for (const hazardOrFish of dive.fish.filter((fish) => ['jellyfish', 'dentex'].includes(fish.type))) {

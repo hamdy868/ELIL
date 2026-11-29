@@ -9,6 +9,9 @@ import {
   HIT_FLASH_DURATION,
   JELLYFISH_SLOW_MULT,
   JELLYFISH_SLOW_DURATION,
+  CATCH_FEEDBACK_DURATION,
+  CATCH_FEEDBACK_RISE_SPEED,
+  CATCH_FEEDBACK_START_HEIGHT,
   OXYGEN_MAX_BASE,
   SPEAR_RANGE,
   WEIGHT_PER_FISH,
@@ -62,9 +65,6 @@ export function createGameState({ profile, oxygenMax, terrain, seed = FISH_DEFAU
     ...dive.terrain,
     crevices: assignCreviceSlots(dive.terrain.crevices ?? [], rng),
   };
-  const morayMarkers = diveTerrain.crevices
-    .filter((crevice) => crevice.slot === 'moray')
-    .map((crevice) => ({ creviceId: crevice.id, x: crevice.mouth.x, y: crevice.mouth.y }));
   const fish = [
     ...spawnShallowFish({ terrain: diveTerrain, rng }),
     ...spawnJellyfish({ terrain: diveTerrain, rng }),
@@ -79,7 +79,6 @@ export function createGameState({ profile, oxygenMax, terrain, seed = FISH_DEFAU
     terrain: diveTerrain,
     ...createHuntingState({ spearRange }),
     fish,
-    morayMarkers,
     profile: activeProfile,
     flashlightLevel,
     lightRadius: lightRadius(flashlightLevel),
@@ -99,6 +98,7 @@ export function createGameState({ profile, oxygenMax, terrain, seed = FISH_DEFAU
     elapsedTime: 0,
     hitFlashRemaining: 0,
     jellyfishSlowRemaining: 0,
+    catchFeedback: null,
     result: null,
   };
 }
@@ -158,7 +158,23 @@ export function stepDive(state, input = {}, dt = FIXED_DT) {
   const withJellyfishContact = applyJellyfishHit
     ? applyJellyfishContact(nextWithHunting)
     : nextWithHunting;
-  const flashTriggered = Boolean(input.jellyfishTouched || input.morayBitten || applyJellyfishHit);
+  const catchHappened = (nextWithHunting.catchList?.length ?? 0) > (current.catchList?.length ?? 0);
+  const catchFeedback = catchHappened
+    ? {
+        text: `+${nextWithHunting.lastCaughtFish?.value ?? 0}`,
+        value: nextWithHunting.lastCaughtFish?.value ?? 0,
+        x: nextWithHunting.diver.x,
+        y: nextWithHunting.diver.y - CATCH_FEEDBACK_START_HEIGHT,
+        remaining: CATCH_FEEDBACK_DURATION,
+      }
+    : current.catchFeedback && current.catchFeedback.remaining > 0
+      ? {
+          ...current.catchFeedback,
+          y: current.catchFeedback.y - CATCH_FEEDBACK_RISE_SPEED * dt,
+          remaining: Math.max(0, current.catchFeedback.remaining - dt),
+        }
+      : null;
+  const flashTriggered = Boolean(input.jellyfishTouched || applyJellyfishHit);
   const nextWithFish = {
     ...withJellyfishContact,
     diver: applyJellyfishHit
@@ -169,6 +185,7 @@ export function stepDive(state, input = {}, dt = FIXED_DT) {
         }
       : withJellyfishContact.diver,
     jellyfishSlowRemaining: applyJellyfishHit ? JELLYFISH_SLOW_DURATION : slowRemaining,
+    catchFeedback,
     hitFlashRemaining: flashTriggered
       ? HIT_FLASH_DURATION
       : Math.max(0, (current.hitFlashRemaining ?? 0) - dt),

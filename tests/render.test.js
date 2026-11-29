@@ -158,16 +158,18 @@ test('AC-8.1/T14: tiled textures use world-aligned clips and shallow seagrass dr
   assert.ok(Math.abs(worldTileOriginY / SPRITE_TILE_SIZE_PX - Math.round(worldTileOriginY / SPRITE_TILE_SIZE_PX)) < 1e-9);
 });
 
-test('AC-4.8/T14: moray sprite keeps its flat left edge anchored at the crevice mouth', () => {
+test('AC-8.17: catch value is rendered above its saved position while feedback is active', () => {
   const state = createDiveState({ camera: { x: 1, y: 5 } });
-  const mouth = { x: state.diver.x, y: state.diver.y };
-  const moray = { complete: true, naturalWidth: 64 };
-  const draws = [];
-  const ctx = renderContext({ drawImage: (image, ...args) => draws.push({ image, args }) });
-  renderDive(ctx, { ...state, morayMarkers: [mouth] }, { moray });
-  const draw = draws.find((entry) => entry.image === moray);
-  assert.ok(draw);
-  assert.equal(draw.args[4], Math.round((mouth.x - state.camera.x) * PIXELS_PER_METER));
+  const texts = [];
+  const ctx = renderContext({ fillText: (...args) => texts.push(args) });
+  renderDive(ctx, {
+    ...state,
+    catchFeedback: { text: '+20', remaining: 0.5, x: state.diver.x, y: state.diver.y - 1 },
+  });
+  const feedback = texts.find(([text]) => text === '+20');
+  assert.ok(feedback);
+  assert.equal(feedback[1], Math.round((state.diver.x - state.camera.x) * PIXELS_PER_METER));
+  assert.equal(feedback[2], Math.round((state.diver.y - 1 - state.camera.y) * PIXELS_PER_METER));
 });
 
 function renderCapture(state) {

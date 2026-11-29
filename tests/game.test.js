@@ -106,14 +106,12 @@ test('AC-2.11: new dive starts with ear debt 0 and injury flag cleared', () => {
   assert.equal(newDive.injuryDepth, null);
 });
 
-test('AC-8.3/T13: jellyfish touch and moray bite start and decay the visual flash timer', () => {
-  for (const trigger of ['jellyfishTouched', 'morayBitten']) {
-    let state = createGameState();
-    state = stepDive(state, { [trigger]: true }, 0.05);
-    assert.equal(state.hitFlashRemaining, HIT_FLASH_DURATION);
-    state = stepDive(state, {}, 0.05);
-    assert.equal(state.hitFlashRemaining, HIT_FLASH_DURATION - 0.05);
-  }
+test('AC-8.3/T13: jellyfish contact starts and decays the visual flash timer', () => {
+  let state = createGameState();
+  state = stepDive(state, { jellyfishTouched: true }, 0.05);
+  assert.equal(state.hitFlashRemaining, HIT_FLASH_DURATION);
+  state = stepDive(state, {}, 0.05);
+  assert.equal(state.hitFlashRemaining, HIT_FLASH_DURATION - 0.05);
 });
 
 test('AC-4.3: jellyfish contact costs 8 oxygen, halves swim speed for 2 s, and does not stack', () => {
@@ -133,6 +131,26 @@ test('AC-4.3: jellyfish contact costs 8 oxygen, halves swim speed for 2 s, and d
   assert.ok(Math.abs((afterFirstContact - state.oxygen) - 0.007) < 0.02, 'continued contact must not deduct oxygen again');
   assert.ok(state.jellyfishSlowRemaining < 2, 'slow timer should count down without stacking');
   assert.ok(Math.hypot(state.diver.vx, state.diver.vy) <= 1, 'swim speed is capped at half of normal while slowed');
+});
+
+test('AC-8.17: catching a fish creates floating value feedback that rises and expires after 1 s', async () => {
+  const { CATCH_FEEDBACK_DURATION } = await import('../src/constants.js');
+  let state = createGameState();
+  state = {
+    ...state,
+    diver: { ...state.diver, x: 60, y: 10, vx: 0, vy: 0 },
+    fish: [createFish({ id: 'feedback-fish', type: 'seabream', x: 60.2, y: 10 })],
+    arrows: [{ x: 60, y: 10, dx: 1, dy: 0, distance: 0 }],
+  };
+  state = stepDive(state, {}, 1 / 60);
+  assert.equal(state.catchFeedback.text, '+20');
+  assert.equal(state.catchFeedback.remaining, CATCH_FEEDBACK_DURATION);
+  const startingY = state.catchFeedback.y;
+  state = stepDive(state, {}, 0.1);
+  assert.ok(state.catchFeedback.y < startingY);
+  assert.ok(state.catchFeedback.remaining < CATCH_FEEDBACK_DURATION);
+  state = stepDive(state, {}, CATCH_FEEDBACK_DURATION);
+  assert.equal(state.catchFeedback.remaining, 0);
 });
 
 test('AC-2.10 & AC-2.5 in dive loop: E equalizes once per press and INJURED blocks deeper descent', () => {

@@ -3,54 +3,50 @@ import assert from 'node:assert/strict';
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
-  PARALLAX_FAR_SPEED,
-  PARALLAX_MID_SPEED,
-  PARALLAX_NEAR_SPEED,
+  SPRITE_ASSET_SOURCES,
+  WATER_BACKGROUND_SCROLL_SPEED,
+  PIXELS_PER_METER,
 } from '../src/constants.js';
-import { getParallaxLayerOffsets } from '../src/parallax.js';
 import { renderDive } from '../src/render.js';
 import { createDiveState } from '../src/physics.js';
 
-test('AC-5.4/T10b: far, mid, and near parallax layers scroll at the specified relative speeds', () => {
-  assert.equal(PARALLAX_FAR_SPEED, 0.2);
-  assert.equal(PARALLAX_MID_SPEED, 0.5);
-  assert.equal(PARALLAX_NEAR_SPEED, 1.2);
-  const offsets = getParallaxLayerOffsets({ x: 10, y: 20 });
-  assert.equal(offsets.far.x, -10 * PARALLAX_FAR_SPEED);
-  assert.equal(offsets.mid.x, -10 * PARALLAX_MID_SPEED);
-  assert.equal(offsets.near.x, -10 * PARALLAX_NEAR_SPEED);
-  assert.equal(offsets.far.y, -20 * PARALLAX_FAR_SPEED);
-  assert.ok(Math.abs(offsets.far.x / offsets.mid.x - 0.4) < 1e-12);
-  assert.ok(offsets.near.x < offsets.mid.x && offsets.mid.x < offsets.far.x);
-});
-
-test('AC-5.4/T10b: placeholder ruins, mid scenery, and near seagrass render in depth order', () => {
+test('AC-5.18: water backdrop draws first, scrolls at 0.1 horizontally, and is darkened on top', () => {
   const events = [];
   let fillStyle = '';
+  let globalAlpha = 1;
   const ctx = new Proxy({}, {
     get(_target, key) {
       if (key === 'fillStyle') return fillStyle;
-      if (key === 'fillRect') return (...args) => events.push({ type: 'rect', style: fillStyle, args });
-      if (key === 'fill') return () => events.push({ type: 'fill', style: fillStyle });
+      if (key === 'globalAlpha') return globalAlpha;
+      if (key === 'fillRect') return (...args) => events.push({ type: 'rect', style: fillStyle, alpha: globalAlpha, args });
+      if (key === 'fill') return () => events.push({ type: 'fill', style: fillStyle, alpha: globalAlpha });
+      if (key === 'drawImage') return (image, ...args) => events.push({ type: 'image', image, args });
       if (key === 'save' || key === 'restore') return () => {};
       return () => {};
     },
     set(_target, key, value) {
       if (key === 'fillStyle') fillStyle = value;
+      if (key === 'globalAlpha') globalAlpha = value;
       return true;
     },
   });
-  const state = createDiveState({ camera: { x: 12, y: 14 } });
-  renderDive(ctx, state);
-
-  const farIndex = events.findIndex((event) => event.type === 'rect' && event.style === '#536c77');
-  const midIndex = events.findIndex((event) => event.type === 'rect' && event.style === '#65705a');
-  const diverIndex = events.findIndex((event) => event.type === 'fill' && event.style === '#f2c14e');
-  const nearIndex = events.findIndex((event) => event.type === 'rect' && event.style === '#4f8060');
-  assert.ok(farIndex >= 0, 'expected placeholder ruins or haze in the far layer');
-  assert.ok(midIndex > farIndex, 'mid rocks and seagrass should draw after far scenery');
-  assert.ok(diverIndex > midIndex, 'the diver should draw in front of the mid layer');
-  assert.ok(nearIndex > diverIndex, 'large near seagrass should pass in front of the diver');
+  const dive = createDiveState({ camera: { x: 12, y: 14 } });
+  const state = { ...dive, diver: { ...dive.diver, y: 20 } };
+  const backdrop = { complete: true, naturalWidth: 512, naturalHeight: 216 };
+  assert.equal(SPRITE_ASSET_SOURCES.waterBackground, 'assets/water_bg.png');
+  assert.equal(WATER_BACKGROUND_SCROLL_SPEED, 0.1);
+  renderDive(ctx, state, { waterBackground: backdrop });
+  const imageEvents = events.filter((event) => event.type === 'image');
+  assert.equal(imageEvents[0].image, backdrop, 'backdrop must be the first draw');
+  assert.ok(Math.abs(imageEvents[0].args[0] + state.camera.x * WATER_BACKGROUND_SCROLL_SPEED * PIXELS_PER_METER) < 1e-9);
+  assert.equal(imageEvents[0].args[1], 0, 'backdrop stays fixed vertically');
+  assert.equal(imageEvents[0].args[2], 512);
+  assert.equal(imageEvents[0].args[3], CANVAS_HEIGHT);
+  const backdropIndex = events.indexOf(imageEvents[0]);
+  const darknessIndex = events.findIndex((event) => event.style === '#000000' && event.alpha > 0);
+  assert.ok(darknessIndex > backdropIndex, 'darkness overlay must be drawn after backdrop');
+  const placeholderColors = ['#536c77', '#8aa7aa', '#65705a', '#487b62', '#4f8060'];
+  assert.equal(events.some((event) => placeholderColors.includes(event.style)), false);
   assert.equal(CANVAS_WIDTH, 384);
   assert.equal(CANVAS_HEIGHT, 216);
 });

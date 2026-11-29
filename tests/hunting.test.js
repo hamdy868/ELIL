@@ -127,19 +127,16 @@ test('AC-3.11: range 7 arrow does not reach the same generic large fish at 7.5 m
 test('AC-4.6: shooting a sardine school catches exactly one sardine', () => {
   const school = createSardineSchool({ x: 1, y: 10 });
   const result = runShotOnFish(school, 6);
-  assert.equal(school.length, 15);
+  assert.equal(school.length, 12);
   assert.equal(result.fishCarried, 1);
-  assert.equal(result.fish.length, 14);
+  assert.equal(result.fish.length, 11);
 });
 
-test('AC-4.8: arrows pass through jellyfish and morays without catching them', () => {
-  const hazards = [
-    createFish({ id: 'jellyfish-target', type: 'jellyfish', x: 2, y: 10 }),
-    createFish({ id: 'moray-target', type: 'moray', x: 4, y: 10 }),
-  ];
+test('AC-4.8: arrows pass through jellyfish without catching them', () => {
+  const hazards = [createFish({ id: 'jellyfish-target', type: 'jellyfish', x: 2, y: 10 })];
   const result = runShotOnFish(hazards, 6);
   assert.equal(result.fishCarried, 0);
-  assert.deepEqual(result.fish.map((fish) => fish.type), ['jellyfish', 'moray']);
+  assert.deepEqual(result.fish.map((fish) => fish.type), ['jellyfish']);
 });
 
 test('AC-4.8: an arrow passes through a jellyfish and keeps moving without a catch', () => {

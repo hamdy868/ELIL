@@ -7,6 +7,7 @@ export function createHuntingState({ spearRange = SPEAR_RANGE } = {}) {
     weaponRaised: false,
     reloadRemaining: 0,
     arrows: [],
+    lastCaughtFish: null,
     spearRange,
     mouseX: null,
     mouseY: null,
@@ -43,7 +44,7 @@ function advanceArrow(arrow, state, dt) {
     if (t !== null && (!firstHit || t < firstHit.t)) firstHit = { type: 'rock', t };
   }
   for (const fish of state.fish ?? []) {
-    if (fish.type === 'jellyfish' || fish.type === 'moray') continue;
+    if (fish.type === 'jellyfish') continue;
     const t = segmentCircleTime(arrow.x, arrow.y, endX, endY, fish);
     if (t !== null && (!firstHit || t < firstHit.t)) {
       firstHit = { type: 'fish', t, fishId: fish.id };
@@ -88,6 +89,7 @@ export function stepHunting(state, input = {}, dt = 0) {
         ...next,
         fishCarried: (next.fishCarried ?? 0) + 1,
         catchList: [...(next.catchList ?? []), caughtFish?.type ?? 'fish'],
+        lastCaughtFish: caughtFish ?? null,
         fish: (next.fish ?? []).filter((fish) => fish.id !== result.fishId),
       };
     } else if (!result.removed) {

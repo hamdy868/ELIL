@@ -25,9 +25,9 @@ export function getBlackoutFadeHud(elapsed = 0, duration = BLACKOUT_FADE_DURATIO
   return { alpha, duration: fadeDuration, showResult: alpha >= 1 };
 }
 
-/** Compute the red overlay for hazard contact or a moray bite. */
-export function getDamageFlashHud({ jellyfishTouched = false, morayBitten = false, remaining = 0 } = {}) {
-  const active = Boolean(jellyfishTouched || morayBitten);
+/** Compute the red overlay for jellyfish contact. */
+export function getDamageFlashHud({ jellyfishTouched = false, remaining = 0 } = {}) {
+  const active = Boolean(jellyfishTouched);
   const timeLeft = active ? HIT_FLASH_DURATION : clamp(remaining, 0, HIT_FLASH_DURATION);
   return {
     color: '#ff3b30',

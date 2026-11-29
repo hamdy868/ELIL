@@ -14,7 +14,7 @@ export const SPRITE_ASSET_SOURCES = {
   grouper: 'assets/grouper.png',
   dentex: 'assets/dentex.png',
   jellyfish: 'assets/jellyfish.png',
-  moray: 'assets/moray.png',
+  waterBackground: 'assets/water_bg.png',
   rockTile: 'assets/rock_tile.png',
   sandTile: 'assets/sand_tile.png',
   seagrass: 'assets/seagrass.png',
@@ -38,8 +38,6 @@ export const DENTEX_FRAME_WIDTH_PX = 30;
 export const DENTEX_FRAME_HEIGHT_PX = 17;
 export const JELLYFISH_FRAME_WIDTH_PX = 14;
 export const JELLYFISH_FRAME_HEIGHT_PX = 16;
-export const MORAY_FRAME_WIDTH_PX = 32;
-export const MORAY_FRAME_HEIGHT_PX = 22;
 export const SPRITE_TILE_SIZE_PX = 64;
 export const SPEARGUN_LINE_LENGTH_PX = 18;
 export const SPEARGUN_LINE_WIDTH_PX = 2;
@@ -47,10 +45,9 @@ export const SPEARGUN_LINE_COLOR = '#d6dce4';
 export const SEAGRASS_DRAW_WIDTH_PX = 129;
 export const SEAGRASS_DRAW_HEIGHT_PX = 26;
 export const SEAGRASS_WORLD_X = [1, 10, 19];
-export const SEAGRASS_PLACEHOLDER_STEM_WIDTH_PX = 3;
-export const SEAGRASS_PLACEHOLDER_STEM_HEIGHT_PX = 15;
-export const SEAGRASS_PLACEHOLDER_BLADE_OFFSETS_PX = [-5, 0, 5];
-export const SEAGRASS_PLACEHOLDER_HEIGHT_MULTIPLIERS = [0.7, 1, 0.8];
+export const WATER_BACKGROUND_WIDTH_PX = 512;
+export const WATER_BACKGROUND_HEIGHT_PX = 216;
+export const WATER_BACKGROUND_SCROLL_SPEED = 0.1;
 
 // World bounds and zones (Spec 5, 5.1)
 export const WORLD_WIDTH = 120;
@@ -59,51 +56,6 @@ export const BOAT_X = 60;
 export const SHALLOW_DEPTH = 15;
 export const ZONE_SHALLOW = 'SHALLOW';
 export const ZONE_DEEP = 'DEEP';
-
-// Parallax depth scenery (Spec 5.4)
-export const PARALLAX_FAR_SPEED = 0.2;
-export const PARALLAX_MID_SPEED = 0.5;
-export const PARALLAX_NEAR_SPEED = 1.2;
-export const PARALLAX_FAR_COLOR = '#536c77';
-export const PARALLAX_FAR_HAZE = '#8aa7aa';
-export const PARALLAX_MID_COLOR = '#65705a';
-export const PARALLAX_MID_GRASS_COLOR = '#487b62';
-export const PARALLAX_NEAR_COLOR = '#4f8060';
-export const PARALLAX_HAZE_ALPHA = 0.16;
-export const PARALLAX_HAZE_BAND_HEIGHT = 0.7;
-export const PARALLAX_HAZE_DEPTHS = [6, 18, 31];
-export const PARALLAX_GRASS_WIDTH = 0.16;
-export const PARALLAX_GRASS_SPREAD = 0.32;
-export const PARALLAX_MIN_PIXEL_SIZE_PX = 1;
-export const PARALLAX_GRASS_BLADE_OFFSETS = [-PARALLAX_GRASS_SPREAD, 0, PARALLAX_GRASS_SPREAD];
-export const PARALLAX_GRASS_HEIGHT_MULTIPLIERS = [0.75, 1, 0.85];
-export const PARALLAX_FAR_RUINS = [
-  { x: 12, y: 8, width: 4, height: 3 },
-  { x: 38, y: 16, width: 6, height: 4 },
-  { x: 73, y: 25, width: 5, height: 3 },
-  { x: 102, y: 33, width: 7, height: 4 },
-];
-export const PARALLAX_MID_ROCKS = [
-  { x: 5, y: 14, width: 2.2, height: 1.1 },
-  { x: 31, y: 22, width: 2.8, height: 1.4 },
-  { x: 61, y: 30, width: 2.4, height: 1.2 },
-  { x: 89, y: 12, width: 3.0, height: 1.5 },
-  { x: 113, y: 35, width: 2.6, height: 1.3 },
-];
-export const PARALLAX_MID_SEAGRASS = [
-  { x: 18, y: 15, height: 2.0 },
-  { x: 48, y: 26, height: 2.4 },
-  { x: 80, y: 17, height: 1.8 },
-  { x: 106, y: 28, height: 2.2 },
-];
-export const PARALLAX_NEAR_SEAGRASS = [
-  { x: 8, y: 12, height: 3.8 },
-  { x: 25, y: 29, height: 4.2 },
-  { x: 53, y: 18, height: 3.5 },
-  { x: 70, y: 34, height: 4.5 },
-  { x: 96, y: 21, height: 4.0 },
-  { x: 117, y: 10, height: 3.6 },
-];
 
 // Fixed terrain data (Spec 5.1, 5.2)
 export const SEABED_PROFILE = [
@@ -202,16 +154,21 @@ export const JELLYFISH_SLOW_DURATION = 2;
 export const JELLYFISH_DRIFT_SPEED = 0.1;
 export const JELLYFISH_BOB_AMPLITUDE = 0.25;
 export const JELLYFISH_BOB_ANGULAR_SPEED = 1;
+export const JELLYFISH_HOME_RADIUS = 4;
 export const SHALLOW_JELLYFISH_COUNT = 2;
 export const DEEP_JELLYFISH_COUNT = 1;
-export const DEEP_DENTEX_COUNT = 2;
+export const DEEP_DENTEX_COUNT = 4;
+export const DEEP_SEABREAM_COUNT = 6;
+export const SHALLOW_SARDINE_SCHOOL_COUNT = 2;
+export const DEEP_SARDINE_SCHOOL_COUNT = 1;
+export const CREATURE_MIN_DEPTH = 0.5;
 export const JELLYFISH_MIN_DEPTH = 2;
 export const JELLYFISH_MAX_DEPTH = 13;
 export const DEEP_CREATURE_MIN_DEPTH = 17;
 export const DEEP_CREATURE_SEABED_CLEARANCE = 2;
 export const CREATURE_SPAWN_EDGE_MARGIN = 2;
 export const CREATURE_SPAWN_ATTEMPTS = 100;
-export const SARDINE_SCHOOL_SIZE = 15;
+export const SARDINE_SCHOOL_SIZE = 12;
 export const SARDINE_HIT_RADIUS = 0.2;
 export const SEABREAM_HIT_RADIUS = 0.4;
 export const SEABREAM_ROAM_RADIUS = 3;
@@ -222,7 +179,7 @@ export const SARDINE_DRAW_SIZE_PX = 5;
 export const SEABREAM_DRAW_SIZE_PX = 10;
 export const SHALLOW_FISH_MIN_DEPTH = 2;
 export const SHALLOW_FISH_MAX_DEPTH = 13;
-export const SHALLOW_SEABREAM_COUNT = 4;
+export const SHALLOW_SEABREAM_COUNT = 8;
 export const CREVICE_COUNT_DEEP = 8;
 export const CREVICE_DEPTH = 3.0;
 export const CREVICE_MIN_WIDTH = 1.2;
@@ -238,8 +195,7 @@ export const CREVICE_LAYOUTS = [
   { x: 111, width: 2.5, wallHeight: 4 },
 ];
 export const CREVICE_ROCK_RADIUS = 1.2;
-export const GROUPER_SLOT_PROBABILITY = 0.6;
-export const MORAY_SLOT_PROBABILITY = 0.25;
+export const GROUPER_SLOT_PROBABILITY = 0.7;
 export const GROUPER_FRONT_OFFSET = 0.8;
 export const GROUPER_BACK_OFFSET = 2.4;
 export const GROUPER_RETREAT_DIST = 3.0;
@@ -251,13 +207,15 @@ export const SARDINE_VALUE = 5;
 export const SEABREAM_VALUE = 20;
 export const DENTEX_VALUE = 120;
 export const GROUPER_DRAW_SIZE_PX = 20;
-export const MORAY_MARKER_SIZE_PX = 4;
 export const CREVICE_SIDE_WALL_STACK_OFFSET = (CREVICE_DEPTH + 2 * DIVER_RADIUS) / 2;
 export const CREVICE_VALIDATION_EPSILON = 1e-9;
 export const FISH_ROAM_SPEED = 0.3;
 export const SARDINE_SCHOOL_SPREAD = 0.5;
 export const GENERIC_FISH_HIT_RADIUS = 0.4;
 export const FISH_DEFAULT_SEED = 1;
+export const CATCH_FEEDBACK_DURATION = 1;
+export const CATCH_FEEDBACK_RISE_SPEED = 0.8;
+export const CATCH_FEEDBACK_START_HEIGHT = 1;
 export const ASCENT_RISK_DEPTH = 10;
 export const ASCENT_RISK_MULT = 1.5;
 export const ASCENT_SPEED = 1.5;
