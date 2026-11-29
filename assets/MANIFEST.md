@@ -16,7 +16,6 @@ Strips hold frames side by side, left to right. Frame width = file width / numbe
 | seagrass.png | 1 | 258 x 52 | the bottom edge is cut flat: draw it BEFORE the seabed fill so the base is hidden. Scatter instances along the seabed in the shallow zone |
 
 Scale: the game draws 12.8 px per meter. These sizes replace the placeholder sizes. Hit radii in the code do not change.
-| water_bg.png | 1 | 512 x 216 | water backdrop (light rays, no creatures). Draw behind the world, fixed vertically, scroll horizontally at 0.1 of the camera movement. The darkness overlay goes on top |
 | ui_panel.png | 9-slice | 24 x 24, border 6 | menu and result panels |
 | ui_button.png | 9-slice | 16 x 16, border 3 | normal button |
 | ui_button_hover.png | 9-slice | 16 x 16, border 3 | mouse over |

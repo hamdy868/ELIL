@@ -214,13 +214,13 @@ The seabed slopes from about 15 m at the left edge to 40 m at the right edge, so
 
 - Darkness overlay: 0% at depth 0, 60% at 15 m, 85% at 40 m, linear in between.
 - Only a circle around the diver is clearly visible: `LIGHT_RADIUS = 5` m base, widened by the flashlight upgrade.
-- **Creature visibility (this is what makes searching fun):** outside the light circle, creatures (fish and hazards) are drawn only where darkness is below `CREATURE_HIDE_DARKNESS = 0.5` (depth under 12.5 m). Inside the light circle they are always drawn. Terrain and rocks stay faintly visible so the diver can navigate. Arrows can still hit creatures that are not drawn.
+- **Creature visibility (this is what makes searching fun):** it depends on the **creature's own depth**, not on the diver's depth. A creature shallower than `CREATURE_HIDE_DEPTH = 15` m (the zone boundary) is always drawn. A creature deeper than that is drawn only while it is inside the light circle around the diver. This applies to every fish and to jellyfish. Terrain and rocks stay faintly visible. Arrows can still hit creatures that are not drawn.
 
-### 5.4 Backdrop and depth `[GAMEPLAY]`
+### 5.4 Water and depth `[GAMEPLAY]`
 
-- **Backdrop:** `assets/water_bg.png` (512×216) is drawn behind the whole world. It is fixed vertically and scrolls horizontally at 0.1 of the camera's horizontal movement. The darkness overlay (5.3) is drawn on top of it, so it fades with depth.
+- **There is no backdrop image.** The water is a solid color, `WATER_COLOR = #0c3559`, drawn first. The darkness overlay (5.3) is drawn on top of the world, so the scene fades with the diver's depth.
 - Seagrass (world-anchored, drawn before the seabed fill) gives the near depth cue.
-- **No other placeholder scenery:** no ruins square, no haze band, no grass stems.
+- **No placeholder scenery:** no ruins square, no haze band, no grass stems.
 
 ### 5.5 Fish per dive `[GAMEPLAY]`
 
@@ -352,7 +352,7 @@ Purpose: the player must be able to learn every rule and the physics of the game
 - **Panels and buttons** are drawn from 9-slice art: `ui_panel.png` (24×24, border 6) and `ui_button.png`, `ui_button_hover.png`, `ui_button_disabled.png` (16×16, border 3).
 - **Palette:** Deep Ocean `#062B46`, Ocean Blue `#087EAA`, Aqua `#16C8D5`, Sea Foam `#A8E9E3`, Gold `#D4A017`.
 - **Main menu:** the background image fills the screen. The panel sits on the left (about 132×196 px at x 14, y 10): title ELIL (24 px, gold), a small tagline, four enabled buttons (108×18 px) and three disabled buttons (108×14 px, gray). Clicking a disabled button shows «Coming soon» for 1.5 s.
-- **HUD labels:** O2 before the oxygen bar, EARS before the ear indicator, the depth with its unit, and CATCH n at the bottom left. A reference mockup is in `ui_mockup.png`.
+- **HUD labels:** O2 before the oxygen bar, EARS before the ear indicator, the depth with its unit, and CATCH n at the bottom left. A reference mockup is in `ui_mockup.png` (ignore the water backdrop in the mockup: the game uses a solid color).
 
 ### 8.5 Assets (pixel art, one consistent style)
 
@@ -456,10 +456,10 @@ Each row must become an automated test (name contains the ID). Tolerances are in
 | AC-5.9 | Start of a dive | shallow: 24 sardines, 8 seabream, 2 jellyfish; deep: one grouper per grouper slot, 4 dentex, 6 seabream, 12 sardines, 1 jellyfish |
 | AC-5.13 | Two dives with the same seed / two dives with different seeds | identical fish positions and crevice slots / different ones |
 | AC-5.14 | Every crevice in the terrain data | width 1.2 to 2.5 m, depth `CREVICE_DEPTH`, closed back wall, mouth at depth ≥ 15 m, and a clear interior: a circle of radius `DIVER_RADIUS` can travel from the mouth to the back wall |
-| AC-5.15 | Depth 30 m (darkness at least 50%), light radius 5, creature at 6 m / at 4 m from the diver | not drawn / drawn |
-| AC-5.16 | Depth 5 m (darkness under 50%), creature 10 m from the diver | drawn |
+| AC-5.15 | Creature at depth 16 m (any diver depth), light radius 5, diver 8 m away / 4 m away | not drawn / drawn |
+| AC-5.16 | Creature at depth 10 m, diver at depth 30 m, 12 m away | drawn (the diver's depth does not matter) |
 | AC-5.17 | All crevices in the terrain data | at least 3 distinct widths and at least 2 distinct wall heights |
-| AC-5.18 | A dive is rendered | the water backdrop is drawn first, at 0.1 of the camera's horizontal movement, with the darkness overlay on top; no ruins square, haze band or grass stems are drawn |
+| AC-5.18 | A dive is rendered | the water is the solid color `WATER_COLOR` drawn first, then the world, then the darkness overlay; no backdrop image, no ruins square, no haze band and no grass stems are drawn |
 
 ### 9.6 Controls and movement
 

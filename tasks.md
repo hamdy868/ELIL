@@ -164,12 +164,17 @@ docs/trace.md            task → AC → commit log (for the presentation)
 ## Revised order after the T14 playtest (Nov 29)
 
 Done: T01 to T14. The moray (T08b) is **cancelled**: it was removed from the game.
-Next: **T18** (cleanup and gameplay fixes) → **T17** (UI polish) → **T15** (tuning) → **T16** (deploy and README).
+Next: **T19** (visibility by creature depth) → **T17** (UI polish) → **T15** (tuning) → **T16** (deploy and README).
 
 **T18 Cleanup and gameplay fixes** (est. 1 h 30)
 - Spec: 4, 4.1, 5.2, 5.4, 5.5, 8.3
 - AC: 4.3, 4.8, 4.12, 4.13, 5.7, 5.9, 5.18, 8.17. AC-4.4 was deleted and AC-5.7 and AC-5.9 changed.
 - Build: (1) remove the moray everywhere (code, constants, sprite loading, markers, tests, the bite flash); hide slots become grouper 70% and empty 30%. (2) Jellyfish never flee and never leave the water: they drift and bob within `JELLYFISH_HOME_RADIUS` of their home point. (3) Every creature stays between depth 0.5 m and the seabed. (4) New spawn counts from 5.5, including open-water fish in the deep zone. (5) Remove the placeholder scenery (the gray ruins square, the haze band, the grass stems) and draw `assets/water_bg.png` as the backdrop. (6) Catch feedback: a floating +value text.
+
+**T19 Visibility by creature depth, no backdrop** (est. 30 min) — *do this before T17*
+- Spec: 5.3, 5.4
+- AC: 5.15, 5.16, 5.18 (rewritten)
+- Build: creatures are drawn according to their own depth (`CREATURE_HIDE_DEPTH` = 15 m) or while inside the light circle; the water backdrop image is removed and the water is a solid color.
 
 **T17 UI polish** (est. 1 h 30)
 - Spec: 8.4, 8.7
