@@ -14,7 +14,6 @@ export const SPRITE_ASSET_SOURCES = {
   grouper: 'assets/grouper.png',
   dentex: 'assets/dentex.png',
   jellyfish: 'assets/jellyfish.png',
-  waterBackground: 'assets/water_bg.png',
   rockTile: 'assets/rock_tile.png',
   sandTile: 'assets/sand_tile.png',
   seagrass: 'assets/seagrass.png',
@@ -45,9 +44,7 @@ export const SPEARGUN_LINE_COLOR = '#d6dce4';
 export const SEAGRASS_DRAW_WIDTH_PX = 129;
 export const SEAGRASS_DRAW_HEIGHT_PX = 26;
 export const SEAGRASS_WORLD_X = [1, 10, 19];
-export const WATER_BACKGROUND_WIDTH_PX = 512;
-export const WATER_BACKGROUND_HEIGHT_PX = 216;
-export const WATER_BACKGROUND_SCROLL_SPEED = 0.1;
+export const WATER_COLOR = '#0c3559';
 
 // World bounds and zones (Spec 5, 5.1)
 export const WORLD_WIDTH = 120;
@@ -116,7 +113,7 @@ export const LIGHT_RADIUS_LEVEL_2 = 8;
 export const FLASHLIGHT_BASE_LEVEL = 0;
 export const FLASHLIGHT_LEVEL_1 = 1;
 export const FLASHLIGHT_LEVEL_2 = 2;
-export const CREATURE_HIDE_DARKNESS = 0.5;
+export const CREATURE_HIDE_DEPTH = 15;
 export const DARKNESS_AT_SURFACE = 0;
 export const DARKNESS_AT_SHALLOW_DEPTH = 0.6;
 export const DARKNESS_AT_WORLD_DEPTH = 0.85;

@@ -17,3 +17,4 @@ T10b | Spec 5.4 (parallax; no dedicated AC row) | Add far, mid, and near placeho
 T14 | AC-4.6, AC-4.8, AC-6.7, AC-8.1 | Add sprite animation, facing, textures, and shallow seagrass rendering
 T09 | AC-4.3, AC-4.7, AC-4.8 (jellyfish), AC-5.9 (jellyfish and dentex spawns) | Add jellyfish contact hazard, seeded jellyfish and dentex spawns, and dentex behavior
 T18 | AC-4.3, AC-4.8, AC-4.12, AC-4.13, AC-5.7, AC-5.9, AC-5.18, AC-8.17 | Remove moray and placeholder scenery; update creature populations, water bounds, backdrop, and catch feedback
+T19 | AC-5.15, AC-5.16, AC-5.18 | Use creature-depth visibility and replace the gameplay backdrop with solid water color

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CREATURE_HIDE_DARKNESS, LIGHT_RADIUS } from '../src/constants.js';
+import { CREATURE_HIDE_DEPTH, LIGHT_RADIUS } from '../src/constants.js';
 import { darknessAt, isCreatureVisible, lightRadius } from '../src/lighting.js';
 import { renderDive } from '../src/render.js';
 import { createDiveState } from '../src/physics.js';
@@ -21,14 +21,33 @@ test('AC-5.5: base light radius is five meters', () => {
   assert.equal(lightRadius(2), 8);
 });
 
-test('AC-5.15: deep creatures are hidden outside the light and visible inside', () => {
-  assert.equal(isCreatureVisible(30, 6, 5), false);
-  assert.equal(isCreatureVisible(30, 4, 5), true);
-  assert.equal(CREATURE_HIDE_DARKNESS, 0.5);
+test('AC-5.15: visibility of a creature at 16 m depends on its distance from the light', () => {
+  assert.equal(CREATURE_HIDE_DEPTH, 15);
+  assert.equal(isCreatureVisible(16, 8, 5), false);
+  assert.equal(isCreatureVisible(16, 4, 5), true);
 });
 
-test('AC-5.16: shallow creatures remain visible outside the light', () => {
-  assert.equal(isCreatureVisible(5, 10, 5), true);
+test('AC-5.16: creature at 10 m stays visible when diver is deep and far away', () => {
+  assert.equal(isCreatureVisible(10, 12, 5), true);
+});
+
+test('AC-5.15: creature visibility includes the 15 m boundary and light edge', () => {
+  assert.equal(isCreatureVisible(14.99, 8, 5), true);
+  assert.equal(isCreatureVisible(15, 8, 5), false);
+  assert.equal(isCreatureVisible(16, 5, 5), true);
+});
+
+test('AC-5.16: renderer checks each fish and jellyfish at its own depth', () => {
+  const calls = [];
+  const ctx = createRenderContext(calls);
+  const state = createDiveState({ camera: { x: 0, y: 30 } });
+  state.diver.y = 30;
+  state.fish = [
+    { type: 'sardine', x: state.diver.x + 12, y: 10 },
+    { type: 'jellyfish', x: state.diver.x + 12, y: 10 },
+  ];
+  renderDive(ctx, state);
+  assert.equal(calls.filter((call) => call.type === 'creature').length, 2);
 });
 
 test('AC-8.6: deep scene draws a darkness overlay and a five meter light circle', () => {
@@ -76,6 +95,7 @@ function createRenderContext(calls) {
     },
     rect() {},
     fill() {
+      if (fill === '#b7e4c7' || fill === '#e89152') calls.push({ type: 'creature' });
       if (fill === '#000000' && alpha > 0.8) calls.push({ type: 'darkness', alpha });
     },
     stroke() {},

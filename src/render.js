@@ -29,9 +29,7 @@ import {
   SEAGRASS_DRAW_HEIGHT_PX,
   SEAGRASS_DRAW_WIDTH_PX,
   SEAGRASS_WORLD_X,
-  WATER_BACKGROUND_WIDTH_PX,
-  WATER_BACKGROUND_HEIGHT_PX,
-  WATER_BACKGROUND_SCROLL_SPEED,
+  WATER_COLOR,
   SPEARGUN_LINE_COLOR,
   SPEARGUN_LINE_LENGTH_PX,
   SPEARGUN_LINE_WIDTH_PX,
@@ -112,7 +110,8 @@ export function renderDive(ctx, state, spriteImages = {}) {
     ctx.translate(swayX, 0);
   }
 
-  drawWaterBackdrop(ctx, camera, spriteImages);
+  ctx.fillStyle = WATER_COLOR;
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
   const surfaceScreenY = Math.round((0 - camera.y) * PIXELS_PER_METER);
 
@@ -220,7 +219,7 @@ export function renderDive(ctx, state, spriteImages = {}) {
   const hunting = state;
   for (const fish of hunting.fish ?? []) {
     const distance = Math.hypot(fish.x - diver.x, fish.y - diver.y);
-    if (!isCreatureVisible(diver.y, distance, lightRadius(state.flashlightLevel ?? 0))) continue;
+    if (!isCreatureVisible(fish.y, distance, lightRadius(state.flashlightLevel ?? 0))) continue;
     const pose = getFishSpritePose(fish, state.elapsedTime ?? 0);
     const fishSprite = pose ? getLoadedSprite(spriteImages, pose.key) : null;
     const screenX = Math.round((fish.x - camera.x) * PIXELS_PER_METER);
@@ -383,19 +382,6 @@ export function renderDive(ctx, state, spriteImages = {}) {
   }
   ctx.restore();
 
-}
-
-function drawWaterBackdrop(ctx, camera, spriteImages) {
-  const image = getLoadedSprite(spriteImages, 'waterBackground');
-  if (!image) {
-    ctx.fillStyle = '#0c3559';
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    return;
-  }
-  const scroll = camera.x * WATER_BACKGROUND_SCROLL_SPEED * PIXELS_PER_METER;
-  const offset = -(scroll % WATER_BACKGROUND_WIDTH_PX);
-  ctx.drawImage(image, offset, 0, WATER_BACKGROUND_WIDTH_PX, WATER_BACKGROUND_HEIGHT_PX);
-  ctx.drawImage(image, offset + WATER_BACKGROUND_WIDTH_PX, 0, WATER_BACKGROUND_WIDTH_PX, WATER_BACKGROUND_HEIGHT_PX);
 }
 
 function getLoadedSprite(spriteImages, key) {

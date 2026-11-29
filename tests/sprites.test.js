@@ -14,7 +14,6 @@ import {
 } from '../src/sprites.js';
 
 test('AC-8.1/T14: configured sprite and tile paths match the lowercase manifest assets', () => {
-  assert.equal(SPRITE_ASSET_SOURCES.waterBackground, 'assets/water_bg.png');
   for (const source of Object.values(SPRITE_ASSET_SOURCES)) {
     assert.match(source, /^assets\/[a-z0-9_]+\.png$/);
     assert.equal(existsSync(new URL(`../${source}`, import.meta.url)), true, `${source} should exist`);

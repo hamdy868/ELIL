@@ -1,5 +1,5 @@
 import {
-  CREATURE_HIDE_DARKNESS,
+  CREATURE_HIDE_DEPTH,
   DARKNESS_AT_SHALLOW_DEPTH,
   DARKNESS_AT_SURFACE,
   DARKNESS_AT_WORLD_DEPTH,
@@ -31,7 +31,7 @@ export function lightRadius(level = FLASHLIGHT_BASE_LEVEL) {
   return LIGHT_RADIUS;
 }
 
-/** Determine whether a creature is drawn at the diver's current depth. */
-export function isCreatureVisible(depth, distance, radius = LIGHT_RADIUS) {
-  return distance <= radius || darknessAt(depth) < CREATURE_HIDE_DARKNESS;
+/** Determine whether a creature is drawn based on its own depth and distance from the diver. */
+export function isCreatureVisible(creatureDepth, distanceToDiver, radius = LIGHT_RADIUS) {
+  return creatureDepth < CREATURE_HIDE_DEPTH || distanceToDiver <= radius;
 }
