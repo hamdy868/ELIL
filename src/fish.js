@@ -1,5 +1,19 @@
 import {
   AIMING_FLEE_MULT,
+  CREATURE_SPAWN_ATTEMPTS,
+  CREATURE_SPAWN_EDGE_MARGIN,
+  DEEP_CREATURE_MIN_DEPTH,
+  DEEP_CREATURE_SEABED_CLEARANCE,
+  DEEP_DENTEX_COUNT,
+  DEEP_JELLYFISH_COUNT,
+  WORLD_DEPTH,
+  DENTEX_FLEE_SPEED_MULT,
+  DENTEX_HOME_RADIUS,
+  DENTEX_ORBIT_ANGULAR_SPEED,
+  DENTEX_ORBIT_RADIUS,
+  DENTEX_STILL_SPEED,
+  DENTEX_STILL_TIME,
+  DENTEX_VALUE,
   FISH_DEFAULT_SEED,
   FISH_ROAM_SPEED,
   FLEE_DIST_LARGE,
@@ -7,6 +21,12 @@ import {
   FLEE_DIST_SMALL,
   GENERIC_FISH_FLEE_SPEED_MULT,
   GENERIC_FISH_HIT_RADIUS,
+  JELLYFISH_BOB_AMPLITUDE,
+  JELLYFISH_BOB_ANGULAR_SPEED,
+  JELLYFISH_DRIFT_SPEED,
+  JELLYFISH_MAX_DEPTH,
+  JELLYFISH_MIN_DEPTH,
+  SHALLOW_JELLYFISH_COUNT,
   GROUPER_BACK_OFFSET,
   GROUPER_EMERGE_DISTANCE,
   GROUPER_EMERGE_TIME,
@@ -49,6 +69,7 @@ function radiusFor(type, size) {
 function fleeSpeedMultiplier(type) {
   if (type === 'sardine') return SARDINE_FLEE_SPEED_MULT;
   if (type === 'seabream') return SEABREAM_FLEE_SPEED_MULT;
+  if (type === 'dentex') return DENTEX_FLEE_SPEED_MULT;
   return GENERIC_FISH_FLEE_SPEED_MULT;
 }
 
@@ -65,10 +86,12 @@ export function createFish({
   schoolOffsetY = 0,
   fleeSpeed = fleeSpeedMultiplier(type),
   rock = null,
+  value = type === 'dentex' ? DENTEX_VALUE : 0,
 } = {}) {
   return {
     id: id ?? `${type}-${x}-${y}`,
     type,
+    value,
     size,
     x,
     y,
@@ -76,7 +99,7 @@ export function createFish({
     state: ROAM,
     homeX: x,
     homeY: y,
-    velocityX: FISH_ROAM_SPEED,
+    velocityX: type === 'jellyfish' ? JELLYFISH_DRIFT_SPEED : FISH_ROAM_SPEED,
     velocityY: 0,
     fleeSpeed,
     outsideFleeTime: 0,
@@ -86,6 +109,9 @@ export function createFish({
     rockX: rock?.x ?? null,
     rockY: rock?.y ?? null,
     rockRadius: rock?.radius ?? 0,
+    bobTime: 0,
+    stillTime: 0,
+    orbitAngle: 0,
   };
 }
 
@@ -216,6 +242,63 @@ function advanceFish(fish, {
 
 /** Advance one fish, entering FLEE in range and returning to ROAM after the delay. */
 export function stepFish(fish, context = {}) {
+  if (fish.type === 'jellyfish') {
+    const dt = context.dt ?? 0;
+    const bobTime = (fish.bobTime ?? 0) + dt;
+    const x = fish.x + (fish.velocityX || JELLYFISH_DRIFT_SPEED) * dt;
+    const desiredY = fish.homeY + Math.sin(bobTime * JELLYFISH_BOB_ANGULAR_SPEED) * JELLYFISH_BOB_AMPLITUDE;
+    const y = context.terrain
+      ? Math.min(desiredY, getSeabedDepth(context.terrain, x) - DEEP_CREATURE_SEABED_CLEARANCE)
+      : desiredY;
+    return { ...fish, x, y, bobTime, velocityX: fish.velocityX || JELLYFISH_DRIFT_SPEED };
+  }
+  if (fish.type === 'dentex') {
+    const dt = context.dt ?? 0;
+    const player = context.player ?? { x: 0, y: 0 };
+    const playerSpeed = context.playerSpeed ?? Math.hypot(context.player?.vx ?? 0, context.player?.vy ?? 0);
+    const stillTime = playerSpeed < DENTEX_STILL_SPEED ? (fish.stillTime ?? 0) + dt : 0;
+    const orbitAngle = (fish.orbitAngle ?? 0) + DENTEX_ORBIT_ANGULAR_SPEED * dt;
+    const base = { ...fish, stillTime, orbitAngle };
+    if (fish.state === FLEE || distanceBetween(fish, player) <= fleeDistance(fish, context.weaponRaised)) {
+      return { ...advanceFish(base, context), stillTime, orbitAngle };
+    }
+    if (stillTime >= DENTEX_STILL_TIME) {
+      const dx = player.x - fish.x;
+      const dy = player.y - fish.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 0) {
+        const speed = SPEED_NORMAL * DENTEX_FLEE_SPEED_MULT;
+        const targetY = context.terrain
+          ? Math.min(player.y, getSeabedDepth(context.terrain, fish.x) - DEEP_CREATURE_SEABED_CLEARANCE)
+          : player.y;
+        const approachDy = targetY - fish.y;
+        const approachDistance = Math.hypot(dx, approachDy);
+        const approachLength = Math.max(approachDistance, Number.EPSILON);
+        return {
+          ...base,
+          x: fish.x + dx / approachLength * speed * dt,
+          y: fish.y + approachDy / approachLength * speed * dt,
+          velocityX: dx / approachLength * speed,
+          velocityY: approachDy / approachLength * speed,
+          speed,
+        };
+      }
+    }
+    const x = fish.homeX + Math.cos(orbitAngle) * DENTEX_ORBIT_RADIUS;
+    const orbitY = fish.homeY + Math.sin(orbitAngle) * DENTEX_ORBIT_RADIUS;
+    const y = context.terrain
+      ? Math.min(orbitY, getSeabedDepth(context.terrain, x) - DEEP_CREATURE_SEABED_CLEARANCE)
+      : orbitY;
+    if (Math.hypot(x - fish.homeX, y - fish.homeY) > DENTEX_HOME_RADIUS) return fish;
+    return {
+      ...base,
+      x,
+      y,
+      velocityX: (x - fish.x) / Math.max(dt, Number.EPSILON),
+      velocityY: (y - fish.y) / Math.max(dt, Number.EPSILON),
+      speed: DENTEX_ORBIT_ANGULAR_SPEED * DENTEX_ORBIT_RADIUS,
+    };
+  }
   if (fish.type === 'grouper') {
     const player = context.player ?? { x: 0, y: 0 };
     const dt = context.dt ?? 0;
@@ -253,6 +336,65 @@ export function stepFish(fish, context = {}) {
     return { ...fish, state: FLEE, x: fish.backX, y: fish.backY, outsideFleeTime };
   }
   return advanceFish(fish, context);
+}
+
+function spawnOpenWaterCreatures({ terrain, rng, type, count, minDepth, maxDepth, zone }) {
+  const creatures = [];
+  for (let index = 0; index < count; index++) {
+    let x = CREATURE_SPAWN_EDGE_MARGIN;
+    let y = minDepth;
+    for (let attempt = 0; attempt < CREATURE_SPAWN_ATTEMPTS; attempt++) {
+      x = CREATURE_SPAWN_EDGE_MARGIN + rng.next() * (WORLD_WIDTH - CREATURE_SPAWN_EDGE_MARGIN * 2);
+      const seabed = getSeabedDepth(terrain, x);
+      const validMaxDepth = Math.min(maxDepth, seabed - DEEP_CREATURE_SEABED_CLEARANCE);
+      if (validMaxDepth < minDepth) continue;
+      y = minDepth + rng.next() * Math.max(0, validMaxDepth - minDepth);
+      const clearOfRocks = !(terrain?.rocks ?? []).some((rock) =>
+        Math.hypot(x - rock.x, y - rock.y) <= rock.radius + GENERIC_FISH_HIT_RADIUS
+      );
+      if (clearOfRocks) break;
+    }
+    if (getSeabedDepth(terrain, x) - DEEP_CREATURE_SEABED_CLEARANCE < minDepth) {
+      x = WORLD_WIDTH - CREATURE_SPAWN_EDGE_MARGIN;
+      y = minDepth;
+    }
+    creatures.push({
+      ...createFish({
+        id: `${type}-${zone.toLowerCase()}-${index}`,
+        type,
+        x,
+        y,
+        fleeSpeed: type === 'dentex' ? DENTEX_FLEE_SPEED_MULT : undefined,
+      }),
+      zone,
+    });
+  }
+  return creatures;
+}
+
+/** Spawn seeded shallow jellyfish in open water. */
+export function spawnJellyfish({ terrain, rng = createRng(FISH_DEFAULT_SEED), zone = 'SHALLOW', count = SHALLOW_JELLYFISH_COUNT } = {}) {
+  const minDepth = zone === 'SHALLOW' ? JELLYFISH_MIN_DEPTH : DEEP_CREATURE_MIN_DEPTH;
+  return spawnOpenWaterCreatures({
+    terrain,
+    rng,
+    type: 'jellyfish',
+    count,
+    minDepth,
+    maxDepth: zone === 'SHALLOW' ? JELLYFISH_MAX_DEPTH : WORLD_DEPTH - DEEP_CREATURE_SEABED_CLEARANCE,
+    zone,
+  });
+}
+
+/** Spawn seeded deep dentex and one deep jellyfish above the seabed. */
+export function spawnDeepFish({ terrain, rng = createRng(FISH_DEFAULT_SEED) } = {}) {
+  return [
+    ...spawnOpenWaterCreatures({
+      terrain, rng, type: 'dentex', count: DEEP_DENTEX_COUNT,
+      minDepth: DEEP_CREATURE_MIN_DEPTH, maxDepth: WORLD_DEPTH - DEEP_CREATURE_SEABED_CLEARANCE, zone: 'DEEP',
+    }),
+    ...spawnJellyfish({ terrain, rng, zone: 'DEEP', count: DEEP_JELLYFISH_COUNT }),
+  ];
 }
 
 /** Advance a population, keeping each sardine school in shared movement and flee state. */

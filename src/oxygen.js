@@ -4,6 +4,7 @@ import {
   ASCENT_SAFETY,
   ASCENT_SPEED,
   EQUALIZE_COST,
+  JELLYFISH_OXYGEN_COST,
   MOVE_FAST,
   MOVE_IDLE,
   MOVE_SWIM,
@@ -109,6 +110,11 @@ export function applyEqualize(state) {
  */
 export function applyShot(state) {
   return applyInstantCost(state, SHOT_COST);
+}
+
+/** Deduct the jellyfish contact cost and recalculate the ascent warning. Pure function. */
+export function applyJellyfishContact(state) {
+  return applyInstantCost(state, JELLYFISH_OXYGEN_COST);
 }
 
 /**

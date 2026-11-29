@@ -142,6 +142,19 @@ test('AC-4.8: arrows pass through jellyfish and morays without catching them', (
   assert.deepEqual(result.fish.map((fish) => fish.type), ['jellyfish', 'moray']);
 });
 
+test('AC-4.8: an arrow passes through a jellyfish and keeps moving without a catch', () => {
+  const jellyfish = createFish({ id: 'jellyfish-only', type: 'jellyfish', x: 2, y: 10 });
+  let state = stateWith({ fish: [jellyfish] });
+  state = stepHunting(state, { fireHeld: true, mouseX: 20, mouseY: 10 }, FIXED_DT);
+  state = stepHunting(state, { fireHeld: false, mouseX: 20, mouseY: 10 }, FIXED_DT);
+  const arrowStart = state.arrows[0];
+  state = stepHunting(state, { fireHeld: false, mouseX: 20, mouseY: 10 }, 0.1);
+  assert.equal(state.fishCarried, 0);
+  assert.equal(state.fish[0].type, 'jellyfish');
+  assert.ok(state.arrows.length > 0);
+  assert.ok(state.arrows[0].x > arrowStart.x, 'arrow should continue past the jellyfish');
+});
+
 test('AC-4.10: a clear arrow line through the crevice mouth hits a retreated grouper', () => {
   const terrain = createTerrain();
   const crevice = terrain.crevices[0];

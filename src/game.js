@@ -7,16 +7,18 @@ import {
   FISH_DEFAULT_SEED,
   FIXED_DT,
   HIT_FLASH_DURATION,
+  JELLYFISH_SLOW_MULT,
+  JELLYFISH_SLOW_DURATION,
   OXYGEN_MAX_BASE,
   SPEAR_RANGE,
   WEIGHT_PER_FISH,
 } from './constants.js';
 import { equalize, stepEar } from './ear.js';
-import { stepOxygen } from './oxygen.js';
+import { applyJellyfishContact, stepOxygen } from './oxygen.js';
 import { createDiveState, step as stepPhysics } from './physics.js';
 import { createHuntingState, stepHunting } from './hunting.js';
 import { createRng } from './rng.js';
-import { createGrouper, spawnShallowFish, stepFishPopulation } from './fish.js';
+import { createGrouper, spawnDeepFish, spawnJellyfish, spawnShallowFish, stepFishPopulation } from './fish.js';
 import { assignCreviceSlots } from './world.js';
 import { createProfile, sellCatch, upgradeValue } from './economy.js';
 import { lightRadius } from './lighting.js';
@@ -65,6 +67,8 @@ export function createGameState({ profile, oxygenMax, terrain, seed = FISH_DEFAU
     .map((crevice) => ({ creviceId: crevice.id, x: crevice.mouth.x, y: crevice.mouth.y }));
   const fish = [
     ...spawnShallowFish({ terrain: diveTerrain, rng }),
+    ...spawnJellyfish({ terrain: diveTerrain, rng }),
+    ...spawnDeepFish({ terrain: diveTerrain, rng }),
     ...diveTerrain.crevices
       .filter((crevice) => crevice.slot === 'grouper')
       .map(createGrouper),
@@ -94,6 +98,7 @@ export function createGameState({ profile, oxygenMax, terrain, seed = FISH_DEFAU
     catchList: [],
     elapsedTime: 0,
     hitFlashRemaining: 0,
+    jellyfishSlowRemaining: 0,
     result: null,
   };
 }
@@ -137,18 +142,37 @@ export function stepDive(state, input = {}, dt = FIXED_DT) {
     movingTowardSurface,
   });
   const nextWithHunting = stepHunting(nextWithOxygen, input, dt);
-  const flashTriggered = Boolean(input.jellyfishTouched || input.morayBitten);
+  const fish = stepFishPopulation(nextWithHunting.fish, {
+    player: nextWithHunting.diver,
+    playerSpeed: Math.hypot(nextWithHunting.diver.vx, nextWithHunting.diver.vy),
+    weaponRaised: nextWithHunting.weaponRaised,
+    terrain: nextWithHunting.terrain,
+    rocks: nextWithHunting.terrain?.rocks ?? [],
+    dt,
+  }, dt);
+  const slowRemaining = Math.max(0, (current.jellyfishSlowRemaining ?? 0) - dt);
+  const touchedJellyfish = fish.some((creature) => creature.type === 'jellyfish' &&
+    Math.hypot(creature.x - nextWithHunting.diver.x, creature.y - nextWithHunting.diver.y) <=
+      creature.radius + nextWithHunting.diver.radius);
+  const applyJellyfishHit = touchedJellyfish && slowRemaining <= 0;
+  const withJellyfishContact = applyJellyfishHit
+    ? applyJellyfishContact(nextWithHunting)
+    : nextWithHunting;
+  const flashTriggered = Boolean(input.jellyfishTouched || input.morayBitten || applyJellyfishHit);
   const nextWithFish = {
-    ...nextWithHunting,
+    ...withJellyfishContact,
+    diver: applyJellyfishHit
+      ? {
+          ...withJellyfishContact.diver,
+          vx: withJellyfishContact.diver.vx * JELLYFISH_SLOW_MULT,
+          vy: withJellyfishContact.diver.vy * JELLYFISH_SLOW_MULT,
+        }
+      : withJellyfishContact.diver,
+    jellyfishSlowRemaining: applyJellyfishHit ? JELLYFISH_SLOW_DURATION : slowRemaining,
     hitFlashRemaining: flashTriggered
       ? HIT_FLASH_DURATION
       : Math.max(0, (current.hitFlashRemaining ?? 0) - dt),
-    fish: stepFishPopulation(nextWithHunting.fish, {
-      player: nextWithHunting.diver,
-      weaponRaised: nextWithHunting.weaponRaised,
-      rocks: nextWithHunting.terrain?.rocks ?? [],
-      dt,
-    }, dt),
+    fish,
   };
 
   const elapsedTime = (current.elapsedTime ?? 0) + dt;

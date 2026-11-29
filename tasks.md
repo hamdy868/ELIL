@@ -113,11 +113,6 @@ docs/trace.md            task → AC → commit log (for the presentation)
 - AC: 4.9, 4.10, 4.11, 5.17 (and 4.2, 5.14 must still pass). **AC-4.8 changed**: the old "retreated grouper cannot be hit" test must be replaced by AC-4.10 and AC-4.11.
 - Build: grouper retreat distance `GROUPER_RETREAT_DIST = 3.0` m (3.9 m with the weapon raised), retreated grouper stays hittable with a clear line, and crevices that differ in width and wall height (fixed data).
 
-**T08b Moray eel** (est. 45 min) — *cut after the dentex if time is short*
-- Spec: 4.1
-- AC: 4.4, 4.8 (moray part)
-- Build: a moray in every crevice whose slot is moray; it lunges when the player is within 1.5 m of the mouth, costs 10 oxygen once, retracts, 3 s cooldown; arrows ignore it.
-
 **T09 Jellyfish and dentex** (est. 1 h) — *first to cut if time is short*
 - Spec: 4, 4.1
 - AC: 4.3, 4.7
@@ -166,15 +161,26 @@ docs/trace.md            task → AC → commit log (for the presentation)
 - `README.md` with how to play and how to run the tests.
 - Check `docs/trace.md` is complete: it is the evidence for the presentation (spec → tests → code).
 
-## Revised order after the T08a playtest
+## Revised order after the T14 playtest (Nov 29)
 
-T10a (darkness and visibility) → T08c (grouper and crevice variety) → T09 (jellyfish and dentex) → T08b (moray) → T11 → T12 → T12b → T13 → T10b (parallax) → T14 → T15 → T16.
+Done: T01 to T14. The moray (T08b) is **cancelled**: it was removed from the game.
+Next: **T18** (cleanup and gameplay fixes) → **T17** (UI polish) → **T15** (tuning) → **T16** (deploy and README).
+
+**T18 Cleanup and gameplay fixes** (est. 1 h 30)
+- Spec: 4, 4.1, 5.2, 5.4, 5.5, 8.3
+- AC: 4.3, 4.8, 4.12, 4.13, 5.7, 5.9, 5.18, 8.17. AC-4.4 was deleted and AC-5.7 and AC-5.9 changed.
+- Build: (1) remove the moray everywhere (code, constants, sprite loading, markers, tests, the bite flash); hide slots become grouper 70% and empty 30%. (2) Jellyfish never flee and never leave the water: they drift and bob within `JELLYFISH_HOME_RADIUS` of their home point. (3) Every creature stays between depth 0.5 m and the seabed. (4) New spawn counts from 5.5, including open-water fish in the deep zone. (5) Remove the placeholder scenery (the gray ruins square, the haze band, the grass stems) and draw `assets/water_bg.png` as the backdrop. (6) Catch feedback: a floating +value text.
+
+**T17 UI polish** (est. 1 h 30)
+- Spec: 8.4, 8.7
+- AC: 8.18, 8.19, 8.20, 8.21 (8.8 to 8.16 must still pass)
+- Build: load the pixel font, a 9-slice drawing helper, rebuild the main menu per 8.7 with the background image (on the public site the image did not show: check the exact path and file name it requests and that it loads), button hover states, and the O2 and EARS labels in the HUD. See `ui_mockup.png`.
 
 ## If time runs short, cut in this order
 
-1. Dentex (T09 part 2), then moray (T08 part 2).
+1. Dentex.
 2. Catch net upgrade (T11 part).
-3. Parallax (T10b).
+3. Seagrass density.
 4. Jellyfish animation polish and hit flashes (T13 part).
 
 Never cut: oxygen, ear pressure, hunting, light and darkness (T10a), selling and upgrades, saving, the How to Play screen. They are the game.

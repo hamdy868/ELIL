@@ -62,7 +62,7 @@ test('AC-5.7: 1000 seeded dives fill one hide slot with the 60/25/15 distributio
   assert.ok(counts.empty >= 100 && counts.empty <= 200, JSON.stringify(counts));
 });
 
-test('AC-5.9: only grouper slots spawn deep fish and moray slots get markers', () => {
+test('AC-5.9: seeded deep spawns include slot groupers, two dentex, and one jellyfish', () => {
   const dive = createGameState({ seed: 307 });
   const groupers = dive.fish.filter((fish) => fish.type === 'grouper');
   const grouperSlots = dive.terrain.crevices.filter((crevice) => crevice.slot === 'grouper');
@@ -70,7 +70,9 @@ test('AC-5.9: only grouper slots spawn deep fish and moray slots get markers', (
   assert.equal(dive.terrain.crevices.length, CREVICE_COUNT_DEEP);
   assert.equal(groupers.length, grouperSlots.length);
   assert.equal(dive.morayMarkers.length, moraySlots.length);
-  assert.equal(dive.fish.some((fish) => fish.type === 'moray' || fish.type === 'dentex' || fish.type === 'jellyfish'), false);
+  assert.equal(dive.fish.filter((fish) => fish.type === 'dentex').length, 2);
+  assert.equal(dive.fish.filter((fish) => fish.type === 'jellyfish' && fish.zone === 'DEEP').length, 1);
+  assert.equal(dive.fish.some((fish) => fish.type === 'moray'), false);
   for (const grouper of groupers) {
     const crevice = dive.terrain.crevices.find((item) => item.id === grouper.creviceId);
     assert.ok(crevice);

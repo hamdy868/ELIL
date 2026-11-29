@@ -160,16 +160,15 @@ Every fish has three states: **ROAM**, **FLEE** (when the player comes within it
 
 | Hazard | Zone | Behavior | Effect |
 |---|---|---|---|
-| Jellyfish | both | Floats slowly and bobs; easy to avoid | On contact: −8 oxygen and swim speed × 0.5 for 2 s. No stacking while slowed |
-| Moray eel | deep | Lives only in crevices whose slot is "moray". Lunges when the player is within 1.5 m of the crevice mouth | −10 oxygen once, then retracts. 3 s cooldown |
+| Jellyfish | both | Drifts slowly and bobs within `JELLYFISH_HOME_RADIUS = 4` m of its home point. **It never flees and never leaves the water.** Easy to avoid | On contact: −8 oxygen and swim speed × 0.5 for 2 s. No stacking while slowed |
 
 All values `[GAMEPLAY]`.
 
 **Grouper positions `[GAMEPLAY]`:** at the front it sits `GROUPER_FRONT_OFFSET = 0.8` m inside the crevice mouth; when retreated it sits `GROUPER_BACK_OFFSET = 2.4` m inside.
 
-**Hazards are not targets:** jellyfish and moray eels cannot be caught. Arrows pass through them and nothing happens.
+**Jellyfish are hazards, not targets:** they cannot be caught. Arrows pass through them and nothing happens.
 
-If time runs short, cut in this order: dentex first, then moray eel. The game stays complete with four creatures (sardine, seabream, grouper, jellyfish).
+**There are no moray eels in the game** (removed after playtesting). If time runs short, cut the dentex first; the game stays complete with sardine, seabream, grouper and jellyfish.
 
 > Species are well-known Mediterranean fish, but their abundance near Zuwara has **not been verified**. Verify before claiming it in the presentation.
 
@@ -189,7 +188,7 @@ If time runs short, cut in this order: dentex first, then moray eel. The game st
 |---|---|---|
 | Depth | 0–15 m | 15–40 m |
 | Seabed | Posidonia seagrass and open rock groups | Rock walls, crevices, small caves |
-| Fish | sardine, seabream, jellyfish | grouper, dentex, moray, jellyfish |
+| Fish | sardine, seabream, jellyfish | grouper (in crevices), dentex, seabream, sardine, jellyfish (the last four in open water) |
 | Feel | calm, safe, good for learning | tense, higher reward |
 
 The seabed slopes from about 15 m at the left edge to 40 m at the right edge, so the player chooses how far to venture from the boat. `[GAMEPLAY]`
@@ -208,9 +207,8 @@ The seabed slopes from about 15 m at the left edge to 40 m at the right edge, so
 
 | Slot content | Probability |
 |---|---|
-| grouper | 60% |
-| moray | 25% |
-| empty | 15% |
+| grouper | 70% |
+| empty | 30% |
 
 ### 5.3 Light and visibility `[GAMEPLAY]`
 
@@ -218,18 +216,20 @@ The seabed slopes from about 15 m at the left edge to 40 m at the right edge, so
 - Only a circle around the diver is clearly visible: `LIGHT_RADIUS = 5` m base, widened by the flashlight upgrade.
 - **Creature visibility (this is what makes searching fun):** outside the light circle, creatures (fish and hazards) are drawn only where darkness is below `CREATURE_HIDE_DARKNESS = 0.5` (depth under 12.5 m). Inside the light circle they are always drawn. Terrain and rocks stay faintly visible so the diver can navigate. Arrows can still hit creatures that are not drawn.
 
-### 5.4 Parallax depth `[GAMEPLAY]`
+### 5.4 Backdrop and depth `[GAMEPLAY]`
 
-Three background layers with relative scroll speeds: far 0.2 (ruins and haze), mid 0.5 (rocks and seagrass), near 1.2 (large seagrass passing in front of the diver).
+- **Backdrop:** `assets/water_bg.png` (512×216) is drawn behind the whole world. It is fixed vertically and scrolls horizontally at 0.1 of the camera's horizontal movement. The darkness overlay (5.3) is drawn on top of it, so it fades with depth.
+- Seagrass (world-anchored, drawn before the seabed fill) gives the near depth cue.
+- **No other placeholder scenery:** no ruins square, no haze band, no grass stems.
 
 ### 5.5 Fish per dive `[GAMEPLAY]`
 
 | Zone | Content |
 |---|---|
-| Shallow | sardine school of 15, 4 seabream, 2 jellyfish |
-| Deep | one grouper per crevice whose slot is grouper, 2 dentex, one moray per crevice whose slot is moray, 1 jellyfish |
+| Shallow | 2 sardine schools of 12, 8 seabream, 2 jellyfish |
+| Deep | one grouper per crevice whose slot is grouper; in open water: 4 dentex, 6 seabream, 1 sardine school of 12, 1 jellyfish |
 
-Shallow fish spawn between depth 2 m and 13 m, in open water above the seabed. Seabream spawn within 3 m of a rock. `[GAMEPLAY]`
+Shallow fish spawn between depth 2 m and 13 m, in open water above the seabed. Seabream spawn within 3 m of a rock. Deep open-water creatures spawn in the deep zone at least `DEEP_CREATURE_SEABED_CLEARANCE` above the seabed. **Every creature always stays in the water: depth at least 0.5 m and above the seabed.** `[GAMEPLAY]`
 
 ### 5.6 End of a dive
 
@@ -298,7 +298,7 @@ Why these numbers matter:
 ### 8.1 Rendering `[GAMEPLAY]`
 
 - Draw on a 384×216 canvas and scale up by integer factors with `image-rendering: pixelated` (about 12.8 px per meter). Letterbox when the window does not fit exactly. No smoothing.
-- Sprite sizes (frame width in px): diver 44, sardine 14, seabream 20, grouper 30, dentex 30, jellyfish 14, moray 32. Fish are drawn larger than life so they are readable. Hit radii are logic and do not change with the sprites. The ready sprites are in `assets/` and described in `assets/MANIFEST.md`.
+- Sprite sizes (frame width in px): diver 44, sardine 14, seabream 20, grouper 30, dentex 30, jellyfish 14. Fish are drawn larger than life so they are readable. Hit radii are logic and do not change with the sprites. The ready sprites are in `assets/` and described in `assets/MANIFEST.md`.
 - UI language: English.
 
 ### 8.2 HUD
@@ -322,7 +322,8 @@ Why these numbers matter:
 | Ear INJURED | message "Ears injured – cannot dive deeper" and a red line at the current depth |
 | Oxygen below 20% | screen edges gradually go black |
 | Blackout | the whole image darkens, then the result screen appears |
-| Jellyfish touch or moray bite | short red flash |
+| Jellyfish touch | short red flash |
+| Fish caught | a floating text with the fish value (for example +20) rises above the diver for 1 s |
 
 ### 8.4 Screens
 
@@ -343,7 +344,15 @@ Purpose: the player must be able to learn every rule and the physics of the game
 4. **Ears:** pressure builds as you go down, fastest near the surface; press E to equalize (it costs oxygen even if you did not need it); indicator colors for warning, pain and injury; pain slows you; injury blocks going deeper for the rest of the dive; going up relieves pressure.
 5. **Hunting:** hold the left button to raise the speargun, release to fire; reload time; the arrow stops at rocks; fish flee earlier when the weapon is raised; large fish flee from far away, so approach slowly or ambush from behind a rock; the range upgrade changes what is possible.
 6. **Movement physics:** you glide and slow down gradually when you release the keys; diagonal movement is not faster; carrying fish does not slow you but costs breath; Shift is faster but drains breath faster and raises ear pressure faster when descending.
-7. **Fish and dangers:** each fish with its value; jellyfish (drains oxygen and slows you); moray eels (hide in crevices and strike when you come close); crevices can hold a valuable grouper, a moray, or nothing.
+7. **Fish and dangers:** each fish with its value; jellyfish (drains oxygen and slows you); crevices can hold a valuable grouper or nothing.
+
+### 8.7 UI style
+
+- **Font:** `assets/fonts/PressStart2P.woff2`, loaded with the FontFace API before the first draw. Only sizes 8, 16 and 24 px are used on the 384×216 canvas, so text stays crisp. Text has a 1 px dark shadow (`#041a2b`).
+- **Panels and buttons** are drawn from 9-slice art: `ui_panel.png` (24×24, border 6) and `ui_button.png`, `ui_button_hover.png`, `ui_button_disabled.png` (16×16, border 3).
+- **Palette:** Deep Ocean `#062B46`, Ocean Blue `#087EAA`, Aqua `#16C8D5`, Sea Foam `#A8E9E3`, Gold `#D4A017`.
+- **Main menu:** the background image fills the screen. The panel sits on the left (about 132×196 px at x 14, y 10): title ELIL (24 px, gold), a small tagline, four enabled buttons (108×18 px) and three disabled buttons (108×14 px, gray). Clicking a disabled button shows «Coming soon» for 1.5 s.
+- **HUD labels:** O2 before the oxygen bar, EARS before the ear indicator, the depth with its unit, and CATCH n at the bottom left. A reference mockup is in `ui_mockup.png`.
 
 ### 8.5 Assets (pixel art, one consistent style)
 
@@ -351,9 +360,9 @@ Purpose: the player must be able to learn every rule and the physics of the game
 |---|---|---|
 | Diver swim | 2 frames | ready. The aiming pose reuses the swim sprite rotated toward the mouse, with the speargun drawn in code |
 | The four fish | 2 frames each | sardine, seabream, grouper, dentex |
-| Jellyfish and moray | 2–3 frames each | |
+| Jellyfish | 2 frames | ready |
 | Rocks and seabed | 6–8 tileable pieces | |
-| Seagrass and background layers | 3 layers | far, mid, near |
+| Seagrass and water backdrop | ready | `seagrass.png` and `water_bg.png` |
 | Boat | 1 | |
 | Simplified logo and seahorse | 2 | simpler than the full brand art |
 
@@ -419,14 +428,15 @@ Each row must become an automated test (name contains the ID). Tolerances are in
 | AC-4.1 | Fish fled, player stays outside flee distance for 3 s | fish returns to ROAM |
 | AC-4.2 | Grouper retreated, player ≥ 8 m away for 4 s | grouper emerges |
 | AC-4.3 | Jellyfish touches player | oxygen −8; speed × 0.5 for 2 s; no stacking |
-| AC-4.4 | Player within 1.5 m of a moray crevice mouth | oxygen −10 once, moray retracts, 3 s cooldown |
 | AC-4.5 | Sell 1 sardine + 1 grouper | +85 money |
 | AC-4.6 | Shot into a sardine school | exactly one sardine caught |
 | AC-4.7 | Player speed < 0.3 m/s for 1.5 s | dentex moves toward the player |
-| AC-4.8 | Arrow passes through a jellyfish or a moray | no catch; the arrow continues (or hits the rock behind) |
+| AC-4.8 | Arrow passes through a jellyfish | no catch; the arrow continues (or hits the rock behind) |
 | AC-4.9 | Grouper at the front, player at 3.5 m, weapon not raised / raised | stays at the front / retreats to the back |
 | AC-4.10 | Retreated grouper, clear line from the player through the crevice mouth, arrow fired | the grouper is hit and caught |
 | AC-4.11 | Retreated grouper, line blocked by a crevice wall, arrow fired | the arrow hits the rock, no catch |
+| AC-4.12 | Jellyfish with the diver at 1 m, weapon raised or not, for 10 s | it never flees: it stays within `JELLYFISH_HOME_RADIUS` of its home point |
+| AC-4.13 | Every creature type, seeds 1 to 20, 120 s of simulation | no creature is ever above depth 0.5 m or below the seabed |
 
 ### 9.5 World
 
@@ -441,14 +451,15 @@ Each row must become an automated test (name contains the ID). Tolerances are in
 | AC-5.5 | Base light radius | 5 m |
 | AC-5.12 | Dive just started at depth 0, diver has not yet been deeper than 1 m | the dive does not end |
 | AC-5.6 | Surface reached at any x, after having been deeper than 1 m | dive success: catch sold, lungs refilled, ear debt 0 |
-| AC-5.7 | 1000 dives, one crevice | grouper 600, moray 250, empty 150 (±50 each) |
+| AC-5.7 | 1000 dives, one crevice | grouper 700, empty 300 (±50 each) |
 | AC-5.8 | Two consecutive dives | identical terrain |
-| AC-5.9 | Start of a dive | shallow: 15 sardines, 4 seabream, 2 jellyfish; deep: counts follow section 5.5 |
+| AC-5.9 | Start of a dive | shallow: 24 sardines, 8 seabream, 2 jellyfish; deep: one grouper per grouper slot, 4 dentex, 6 seabream, 12 sardines, 1 jellyfish |
 | AC-5.13 | Two dives with the same seed / two dives with different seeds | identical fish positions and crevice slots / different ones |
 | AC-5.14 | Every crevice in the terrain data | width 1.2 to 2.5 m, depth `CREVICE_DEPTH`, closed back wall, mouth at depth ≥ 15 m, and a clear interior: a circle of radius `DIVER_RADIUS` can travel from the mouth to the back wall |
 | AC-5.15 | Depth 30 m (darkness at least 50%), light radius 5, creature at 6 m / at 4 m from the diver | not drawn / drawn |
 | AC-5.16 | Depth 5 m (darkness under 50%), creature 10 m from the diver | drawn |
 | AC-5.17 | All crevices in the terrain data | at least 3 distinct widths and at least 2 distinct wall heights |
+| AC-5.18 | A dive is rendered | the water backdrop is drawn first, at 0.1 of the camera's horizontal movement, with the darkness overlay on top; no ruins square, haze band or grass stems are drawn |
 
 ### 9.6 Controls and movement
 
@@ -496,6 +507,11 @@ Each row must become an automated test (name contains the ID). Tolerances are in
 | AC-8.14 | The controls page | lists all five inputs from section 6 |
 | AC-8.15 | Change `OXYGEN_MAX_BASE`, `SPEAR_RANGE` or `FLEE_DIST` values in `constants.js` | the instructions text shows the new values with no other edit |
 | AC-8.16 | Play is pressed | the main-menu background image is no longer drawn anywhere (gameplay, Equipment, results, instructions) |
+| AC-8.17 | A fish is caught | a floating text with its value rises above the diver for 1 s |
+| AC-8.18 | Main menu is drawn | the image `assets/elil_menu_bg_exciting_lowres.png` fills the screen and is visible around the menu panel |
+| AC-8.19 | Any screen is drawn | all text uses the pixel font at 8, 16 or 24 px and no other size |
+| AC-8.20 | Mouse over an enabled button / disabled button | hover sprite / disabled sprite; otherwise the normal button sprite |
+| AC-8.21 | Gameplay HUD is drawn | the labels O2 (oxygen bar) and EARS (ear indicator) are shown |
 
 ## 10. Later (not in v1)
 
@@ -540,5 +556,4 @@ Numbers that were not in the original design were added by the coding agent and 
 | `CREVICE_ROCK_RADIUS` | 1.2 m | T08a | radius of the circles that build crevice walls |
 | `CREVICE_START_X_RATIO` | 0.4 | T08a | where along the map width the first crevice is placed |
 | `CREVICE_SIDE_WALL_STACK_OFFSET` | 1.9 m | T08a | derived: vertical offset between stacked wall circles |
-| `MORAY_MARKER_SIZE_PX` | 4 | T08a | size of the placeholder moray marker |
 | `CREVICE_VALIDATION_EPSILON` | 1e-9 | T08a | numeric tolerance of the crevice validator |

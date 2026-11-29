@@ -15,3 +15,4 @@ T12b | AC-8.12 to AC-8.15 | Add seven-page How to Play instructions with constan
 T13 | AC-8.3, AC-8.4, AC-8.5, AC-8.7, AC-8.10 | Add ear, low-oxygen, blackout, and hazard-hit visual effects
 T10b | Spec 5.4 (parallax; no dedicated AC row) | Add far, mid, and near placeholder scenery layers
 T14 | AC-4.6, AC-4.8, AC-6.7, AC-8.1 | Add sprite animation, facing, textures, and shallow seagrass rendering
+T09 | AC-4.3, AC-4.7, AC-4.8 (jellyfish), AC-5.9 (jellyfish and dentex spawns) | Add jellyfish contact hazard, seeded jellyfish and dentex spawns, and dentex behavior

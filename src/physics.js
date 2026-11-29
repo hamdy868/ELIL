@@ -16,6 +16,7 @@ import {
   EAR_STAGE_PAIN,
   FIN_SWAY_RATE,
   FIXED_DT,
+  JELLYFISH_SLOW_MULT,
   PAIN_SPEED_MULT,
   SPEED_FAST,
   SPEED_NORMAL,
@@ -202,6 +203,15 @@ export function step(state, input = {}, dt = FIXED_DT) {
     const decay = Math.exp(-DECEL_RATE * dt);
     vx *= decay;
     vy *= decay;
+  }
+
+  if ((state.jellyfishSlowRemaining ?? 0) > 0) {
+    const slowMaxSpeed = (input.fast ? SPEED_FAST : SPEED_NORMAL) * JELLYFISH_SLOW_MULT;
+    const speed = Math.hypot(vx, vy);
+    if (speed > slowMaxSpeed) {
+      vx = vx / speed * slowMaxSpeed;
+      vy = vy / speed * slowMaxSpeed;
+    }
   }
 
   let { x, y } = diver;

@@ -10,6 +10,7 @@ import {
   OXYGEN_MAX_BASE,
 } from '../src/constants.js';
 import { createFixedLoop, createGameState, stepDive } from '../src/game.js';
+import { createFish } from '../src/fish.js';
 
 test('fixed-timestep loop steps at 1/60 s deterministically', () => {
   const steps = [];
@@ -113,6 +114,25 @@ test('AC-8.3/T13: jellyfish touch and moray bite start and decay the visual flas
     state = stepDive(state, {}, 0.05);
     assert.equal(state.hitFlashRemaining, HIT_FLASH_DURATION - 0.05);
   }
+});
+
+test('AC-4.3: jellyfish contact costs 8 oxygen, halves swim speed for 2 s, and does not stack', () => {
+  let state = createGameState();
+  state = {
+    ...state,
+    diver: { ...state.diver, x: 60, y: 10, vx: 1.5, vy: 0 },
+    fish: [createFish({ id: 'touching-jelly', type: 'jellyfish', x: 60, y: 10 })],
+  };
+  const beforeOxygen = state.oxygen;
+  state = stepDive(state, { right: true }, 0.01);
+  assert.ok(Math.abs((beforeOxygen - state.oxygen) - 8.01) < 0.02);
+  assert.equal(state.jellyfishSlowRemaining, 2);
+  assert.equal(state.hitFlashRemaining, HIT_FLASH_DURATION);
+  const afterFirstContact = state.oxygen;
+  state = stepDive(state, {}, 0.01);
+  assert.ok(Math.abs((afterFirstContact - state.oxygen) - 0.007) < 0.02, 'continued contact must not deduct oxygen again');
+  assert.ok(state.jellyfishSlowRemaining < 2, 'slow timer should count down without stacking');
+  assert.ok(Math.hypot(state.diver.vx, state.diver.vy) <= 1, 'swim speed is capped at half of normal while slowed');
 });
 
 test('AC-2.10 & AC-2.5 in dive loop: E equalizes once per press and INJURED blocks deeper descent', () => {
