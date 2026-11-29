@@ -1,4 +1,5 @@
 import {
+  BLACKOUT_FADE_DURATION,
   DIVE_PHASE_BLACKOUT,
   DIVE_PHASE_SUCCESS,
   EAR_INJURY_MESSAGE,
@@ -8,11 +9,32 @@ import {
   EAR_STAGE_WARNING,
   OXYGEN_FLASH_HZ,
   OXYGEN_MAX_BASE,
+  HIT_FLASH_DURATION,
+  HIT_FLASH_MAX_ALPHA,
 } from './constants.js';
 import { getEarStage } from './ear.js';
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
+}
+
+/** Compute blackout overlay opacity and whether the result can be shown. */
+export function getBlackoutFadeHud(elapsed = 0, duration = BLACKOUT_FADE_DURATION) {
+  const fadeDuration = duration > 0 ? duration : BLACKOUT_FADE_DURATION;
+  const alpha = clamp(elapsed / fadeDuration, 0, 1);
+  return { alpha, duration: fadeDuration, showResult: alpha >= 1 };
+}
+
+/** Compute the red overlay for hazard contact or a moray bite. */
+export function getDamageFlashHud({ jellyfishTouched = false, morayBitten = false, remaining = 0 } = {}) {
+  const active = Boolean(jellyfishTouched || morayBitten);
+  const timeLeft = active ? HIT_FLASH_DURATION : clamp(remaining, 0, HIT_FLASH_DURATION);
+  return {
+    color: '#ff3b30',
+    duration: HIT_FLASH_DURATION,
+    remaining: timeLeft,
+    alpha: (timeLeft / HIT_FLASH_DURATION) * HIT_FLASH_MAX_ALPHA,
+  };
 }
 
 /**

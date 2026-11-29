@@ -6,6 +6,52 @@ export const CANVAS_HEIGHT = 216;
 export const FIXED_DT = 1 / 60;
 export const PIXELS_PER_METER = 12.8;
 
+// Sprite assets, animation, and draw dimensions (Spec 8.1, 8.5)
+export const SPRITE_ASSET_SOURCES = {
+  diver: 'assets/diver_swim.png',
+  sardine: 'assets/sardine.png',
+  seabream: 'assets/seabream.png',
+  grouper: 'assets/grouper.png',
+  dentex: 'assets/dentex.png',
+  jellyfish: 'assets/jellyfish.png',
+  moray: 'assets/moray.png',
+  rockTile: 'assets/rock_tile.png',
+  sandTile: 'assets/sand_tile.png',
+  seagrass: 'assets/seagrass.png',
+};
+export const DIVER_FRAME_COUNT = 2;
+export const FISH_FRAME_COUNT = 2;
+export const CREATURE_FRAME_COUNT = 2;
+export const DIVER_ANIMATION_FPS = 4;
+export const DIVER_FAST_ANIMATION_FPS = 8;
+export const FISH_ANIMATION_FPS = 4;
+export const CREATURE_ANIMATION_FPS = 4;
+export const DIVER_FRAME_WIDTH_PX = 44;
+export const DIVER_FRAME_HEIGHT_PX = 20;
+export const SARDINE_FRAME_WIDTH_PX = 14;
+export const SARDINE_FRAME_HEIGHT_PX = 5;
+export const SEABREAM_FRAME_WIDTH_PX = 20;
+export const SEABREAM_FRAME_HEIGHT_PX = 9;
+export const GROUPER_FRAME_WIDTH_PX = 30;
+export const GROUPER_FRAME_HEIGHT_PX = 19;
+export const DENTEX_FRAME_WIDTH_PX = 30;
+export const DENTEX_FRAME_HEIGHT_PX = 17;
+export const JELLYFISH_FRAME_WIDTH_PX = 14;
+export const JELLYFISH_FRAME_HEIGHT_PX = 16;
+export const MORAY_FRAME_WIDTH_PX = 32;
+export const MORAY_FRAME_HEIGHT_PX = 22;
+export const SPRITE_TILE_SIZE_PX = 64;
+export const SPEARGUN_LINE_LENGTH_PX = 18;
+export const SPEARGUN_LINE_WIDTH_PX = 2;
+export const SPEARGUN_LINE_COLOR = '#d6dce4';
+export const SEAGRASS_DRAW_WIDTH_PX = 129;
+export const SEAGRASS_DRAW_HEIGHT_PX = 26;
+export const SEAGRASS_WORLD_X = [1, 10, 19];
+export const SEAGRASS_PLACEHOLDER_STEM_WIDTH_PX = 3;
+export const SEAGRASS_PLACEHOLDER_STEM_HEIGHT_PX = 15;
+export const SEAGRASS_PLACEHOLDER_BLADE_OFFSETS_PX = [-5, 0, 5];
+export const SEAGRASS_PLACEHOLDER_HEIGHT_MULTIPLIERS = [0.7, 1, 0.8];
+
 // World bounds and zones (Spec 5, 5.1)
 export const WORLD_WIDTH = 120;
 export const WORLD_DEPTH = 40;
@@ -13,6 +59,51 @@ export const BOAT_X = 60;
 export const SHALLOW_DEPTH = 15;
 export const ZONE_SHALLOW = 'SHALLOW';
 export const ZONE_DEEP = 'DEEP';
+
+// Parallax depth scenery (Spec 5.4)
+export const PARALLAX_FAR_SPEED = 0.2;
+export const PARALLAX_MID_SPEED = 0.5;
+export const PARALLAX_NEAR_SPEED = 1.2;
+export const PARALLAX_FAR_COLOR = '#536c77';
+export const PARALLAX_FAR_HAZE = '#8aa7aa';
+export const PARALLAX_MID_COLOR = '#65705a';
+export const PARALLAX_MID_GRASS_COLOR = '#487b62';
+export const PARALLAX_NEAR_COLOR = '#4f8060';
+export const PARALLAX_HAZE_ALPHA = 0.16;
+export const PARALLAX_HAZE_BAND_HEIGHT = 0.7;
+export const PARALLAX_HAZE_DEPTHS = [6, 18, 31];
+export const PARALLAX_GRASS_WIDTH = 0.16;
+export const PARALLAX_GRASS_SPREAD = 0.32;
+export const PARALLAX_MIN_PIXEL_SIZE_PX = 1;
+export const PARALLAX_GRASS_BLADE_OFFSETS = [-PARALLAX_GRASS_SPREAD, 0, PARALLAX_GRASS_SPREAD];
+export const PARALLAX_GRASS_HEIGHT_MULTIPLIERS = [0.75, 1, 0.85];
+export const PARALLAX_FAR_RUINS = [
+  { x: 12, y: 8, width: 4, height: 3 },
+  { x: 38, y: 16, width: 6, height: 4 },
+  { x: 73, y: 25, width: 5, height: 3 },
+  { x: 102, y: 33, width: 7, height: 4 },
+];
+export const PARALLAX_MID_ROCKS = [
+  { x: 5, y: 14, width: 2.2, height: 1.1 },
+  { x: 31, y: 22, width: 2.8, height: 1.4 },
+  { x: 61, y: 30, width: 2.4, height: 1.2 },
+  { x: 89, y: 12, width: 3.0, height: 1.5 },
+  { x: 113, y: 35, width: 2.6, height: 1.3 },
+];
+export const PARALLAX_MID_SEAGRASS = [
+  { x: 18, y: 15, height: 2.0 },
+  { x: 48, y: 26, height: 2.4 },
+  { x: 80, y: 17, height: 1.8 },
+  { x: 106, y: 28, height: 2.2 },
+];
+export const PARALLAX_NEAR_SEAGRASS = [
+  { x: 8, y: 12, height: 3.8 },
+  { x: 25, y: 29, height: 4.2 },
+  { x: 53, y: 18, height: 3.5 },
+  { x: 70, y: 34, height: 4.5 },
+  { x: 96, y: 21, height: 4.0 },
+  { x: 117, y: 10, height: 3.6 },
+];
 
 // Fixed terrain data (Spec 5.1, 5.2)
 export const SEABED_PROFILE = [
@@ -226,10 +317,13 @@ export const RESULT_MONEY_LINE_OFFSET = 4;
 export const RESULT_TITLE = 'Dive complete';
 export const RESULT_BLACKOUT_TITLE = 'You blacked out – catch lost';
 export const INSTRUCTIONS_TITLE_Y = 38;
-export const INSTRUCTIONS_TEXT_Y = 74;
+export const INSTRUCTIONS_TEXT_Y = 67;
 export const INSTRUCTIONS_LINE_GAP = 14;
-export const INSTRUCTIONS_PAGE_ONE = 'Hunt fish and return to the surface before your breath runs out.';
-export const INSTRUCTIONS_PAGE_TWO = 'Your catch is sold when you surface. A blackout loses this dive’s catch.';
+export const INSTRUCTIONS_PAGE_COUNT = 7;
+export const INSTRUCTIONS_PAGE_LABEL_Y = 176;
+export const INSTRUCTIONS_NEXT_X = 300;
+export const INSTRUCTIONS_NEXT_WIDTH = 72;
+export const INSTRUCTIONS_BODY_MAX_CHARS = 64;
 export const SCREEN_TITLE_FONT_PX = 12;
 export const SCREEN_TEXT_FONT_PX = 8;
 export const SCREEN_BUTTON_LABEL_OFFSET = 3;
@@ -265,4 +359,10 @@ export const EAR_STAGE_WARNING = 'WARNING';
 export const EAR_STAGE_PAIN = 'PAIN';
 export const EAR_STAGE_INJURED = 'INJURED';
 export const EAR_PULSE_HZ = 2;
-export const EAR_INJURY_MESSAGE = 'Ears injured - cannot dive deeper';
+export const EAR_EDGE_WIDTH_PX = 4;
+export const EAR_INJURY_MESSAGE = 'Ears injured – cannot dive deeper';
+export const PAIN_SWAY_AMPLITUDE_PX = 1.5;
+export const PAIN_SWAY_HZ = 1;
+export const BLACKOUT_FADE_DURATION = 0.8;
+export const HIT_FLASH_DURATION = 0.18;
+export const HIT_FLASH_MAX_ALPHA = 0.45;

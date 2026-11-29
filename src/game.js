@@ -6,6 +6,7 @@ import {
   EAR_STAGE_NORMAL,
   FISH_DEFAULT_SEED,
   FIXED_DT,
+  HIT_FLASH_DURATION,
   OXYGEN_MAX_BASE,
   SPEAR_RANGE,
   WEIGHT_PER_FISH,
@@ -92,6 +93,7 @@ export function createGameState({ profile, oxygenMax, terrain, seed = FISH_DEFAU
     diveArmed: false,
     catchList: [],
     elapsedTime: 0,
+    hitFlashRemaining: 0,
     result: null,
   };
 }
@@ -135,8 +137,12 @@ export function stepDive(state, input = {}, dt = FIXED_DT) {
     movingTowardSurface,
   });
   const nextWithHunting = stepHunting(nextWithOxygen, input, dt);
+  const flashTriggered = Boolean(input.jellyfishTouched || input.morayBitten);
   const nextWithFish = {
     ...nextWithHunting,
+    hitFlashRemaining: flashTriggered
+      ? HIT_FLASH_DURATION
+      : Math.max(0, (current.hitFlashRemaining ?? 0) - dt),
     fish: stepFishPopulation(nextWithHunting.fish, {
       player: nextWithHunting.diver,
       weaponRaised: nextWithHunting.weaponRaised,

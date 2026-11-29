@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
+  OXYGEN_MAX_BASE,
+  SPEAR_RANGE,
+  FLEE_DIST_SMALL,
+  FLEE_DIST_MEDIUM,
+  FLEE_DIST_LARGE,
   SCREEN_EQUIPMENT,
   SCREEN_GAMEPLAY,
   SCREEN_INSTRUCTIONS,
@@ -15,6 +20,7 @@ import {
   getDiveResultModel,
   getEquipmentModel,
   getMenuModel,
+  getInstructionsModel,
   renderScreen,
   screenActionAt,
   transitionScreen,
@@ -117,6 +123,51 @@ test('screen navigation can leave equipment, settings, instructions, and results
   assert.equal(transitionScreen(SCREEN_RESULT, 'menu'), SCREEN_MAIN_MENU);
   assert.equal(screenActionAt(SCREEN_SETTINGS, 192, 92, createProfile()), 'reset');
   assert.equal(screenActionAt(SCREEN_RESULT, 143, 158, createProfile()), 'again');
+});
+
+test('AC-8.12: How to Play opens at page 1 from the main menu', () => {
+  const menu = getMenuModel();
+  const howToPlay = menu.items.find((item) => item.action === 'howToPlay');
+  assert.equal(screenActionAt(SCREEN_MAIN_MENU, howToPlay.rect.x, howToPlay.rect.y, createProfile()), 'howToPlay');
+  assert.equal(getInstructionsModel(1).page, 1);
+  assert.equal(transitionScreen(SCREEN_MAIN_MENU, 'howToPlay'), SCREEN_INSTRUCTIONS);
+});
+
+test('AC-8.13: Next and Back navigate all seven pages; Back on page 1 and Escape return to menu', () => {
+  assert.equal(getInstructionsModel(1).pageCount, 7);
+  for (let page = 1; page < 7; page += 1) {
+    assert.equal(transitionScreen(SCREEN_INSTRUCTIONS, 'next', page), page + 1);
+  }
+  for (let page = 2; page <= 7; page += 1) {
+    assert.equal(transitionScreen(SCREEN_INSTRUCTIONS, 'back', page), page - 1);
+  }
+  assert.equal(transitionScreen(SCREEN_INSTRUCTIONS, 'next', 7), 7);
+  assert.equal(transitionScreen(SCREEN_INSTRUCTIONS, 'back', 1), SCREEN_MAIN_MENU);
+  assert.equal(transitionScreen(SCREEN_INSTRUCTIONS, 'escape', 4), SCREEN_MAIN_MENU);
+  const pageOne = getInstructionsModel(1);
+  const pageTwo = getInstructionsModel(2);
+  assert.equal(screenActionAt(SCREEN_INSTRUCTIONS, pageOne.nextRect.x, pageOne.nextRect.y, createProfile(), 1), 'next');
+  assert.equal(screenActionAt(SCREEN_INSTRUCTIONS, 20, 190, createProfile(), 1), 'back');
+  assert.equal(screenActionAt(SCREEN_INSTRUCTIONS, pageTwo.nextRect.x, pageTwo.nextRect.y, createProfile(), 2), 'next');
+});
+
+test('AC-8.14: the controls page lists all five inputs from section 6', () => {
+  const controls = getInstructionsModel(2).lines.join(' ');
+  for (const input of ['W A S D', 'Mouse', 'Left mouse button', 'Shift', 'E']) {
+    assert.ok(controls.includes(input), `controls page should list ${input}`);
+  }
+});
+
+test('AC-8.15: instruction numbers come from constants, including oxygen, range, and flee distances', () => {
+  const allText = Array.from({ length: 7 }, (_, index) => getInstructionsModel(index + 1).lines.join(' ')).join(' ');
+  for (const value of [OXYGEN_MAX_BASE, SPEAR_RANGE, FLEE_DIST_SMALL, FLEE_DIST_MEDIUM, FLEE_DIST_LARGE]) {
+    assert.ok(allText.includes(String(value)), `instructions should display current constant ${value}`);
+  }
+  const breath = getInstructionsModel(3).lines.join(' ');
+  assert.ok(breath.includes(String(OXYGEN_MAX_BASE)));
+  const hunting = getInstructionsModel(5).lines.join(' ');
+  assert.ok(hunting.includes(String(SPEAR_RANGE)));
+  assert.ok(hunting.includes(String(FLEE_DIST_LARGE)));
 });
 
 function recordingContext() {

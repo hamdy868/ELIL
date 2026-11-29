@@ -11,3 +11,7 @@ T10a | AC-5.4, AC-5.5, AC-5.15, AC-5.16, AC-8.6, AC-8.7 | Light, darkness, creat
 T08c | AC-4.9, AC-4.10, AC-4.11, AC-5.17 | Grouper retreat threshold, crevice line of sight, and fixed layout variety
 T11 | AC-4.5, AC-7.1 to AC-7.8 | Economy, upgrade purchases, profile storage fallback, successful dive sales, and temporary result controls
 T12 | AC-8.8, AC-8.9, AC-8.10, AC-8.16 | Main menu, equipment/settings, result screens, navigation, and menu-only background image
+T12b | AC-8.12 to AC-8.15 | Add seven-page How to Play instructions with constants-driven values and navigation
+T13 | AC-8.3, AC-8.4, AC-8.5, AC-8.7, AC-8.10 | Add ear, low-oxygen, blackout, and hazard-hit visual effects
+T10b | Spec 5.4 (parallax; no dedicated AC row) | Add far, mid, and near placeholder scenery layers
+T14 | AC-4.6, AC-4.8, AC-6.7, AC-8.1 | Add sprite animation, facing, textures, and shallow seagrass rendering

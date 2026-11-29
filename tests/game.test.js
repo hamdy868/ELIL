@@ -6,6 +6,7 @@ import {
   DIVE_PHASE_DIVING,
   DIVE_PHASE_SUCCESS,
   FIXED_DT,
+  HIT_FLASH_DURATION,
   OXYGEN_MAX_BASE,
 } from '../src/constants.js';
 import { createFixedLoop, createGameState, stepDive } from '../src/game.js';
@@ -102,6 +103,16 @@ test('AC-2.11: new dive starts with ear debt 0 and injury flag cleared', () => {
   assert.equal(newDive.earDebt, 0);
   assert.equal(newDive.earInjured, false);
   assert.equal(newDive.injuryDepth, null);
+});
+
+test('AC-8.3/T13: jellyfish touch and moray bite start and decay the visual flash timer', () => {
+  for (const trigger of ['jellyfishTouched', 'morayBitten']) {
+    let state = createGameState();
+    state = stepDive(state, { [trigger]: true }, 0.05);
+    assert.equal(state.hitFlashRemaining, HIT_FLASH_DURATION);
+    state = stepDive(state, {}, 0.05);
+    assert.equal(state.hitFlashRemaining, HIT_FLASH_DURATION - 0.05);
+  }
 });
 
 test('AC-2.10 & AC-2.5 in dive loop: E equalizes once per press and INJURED blocks deeper descent', () => {

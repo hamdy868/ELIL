@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIVE_PHASE_BLACKOUT, DIVE_PHASE_SUCCESS } from '../src/constants.js';
-import { getDiveResultText, getEarHud, getOxygenBarHud } from '../src/ui.js';
+import { getBlackoutFadeHud, getDamageFlashHud, getDiveResultText, getEarHud, getOxygenBarHud } from '../src/ui.js';
 
 test('AC-8.1: capacity 100 and required 37.5 places ascent marker at 37.5% of the bar', () => {
   const hud = getOxygenBarHud({
@@ -59,8 +59,38 @@ test('AC-8.5: debt 100 shows injury message, injury icon, and injury line depth'
   const hud = getEarHud({ earDebt: 100, earInjured: true, injuryDepth: 24.5, elapsedTime: 0.2 });
   assert.equal(hud.indicatorColor, 'red');
   assert.equal(hud.injuryIcon, true);
-  assert.equal(hud.injuryMessage, 'Ears injured - cannot dive deeper');
+  assert.equal(hud.injuryMessage, 'Ears injured – cannot dive deeper');
   assert.equal(hud.injuryLineDepth, 24.5);
+});
+
+test('AC-8.4: PAIN edge pulse is red and changes over time', () => {
+  const first = getEarHud({ earDebt: 75, elapsedTime: 0 });
+  const later = getEarHud({ earDebt: 75, elapsedTime: 0.125 });
+  assert.equal(first.edgePulse.color, 'red');
+  assert.equal(first.edgePulse.hex, '#ff3b30');
+  assert.notEqual(first.edgePulse.alpha, later.edgePulse.alpha);
+});
+
+test('AC-8.10/T13: blackout darkens gradually, then allows the result screen', () => {
+  const start = getBlackoutFadeHud(0);
+  const middle = getBlackoutFadeHud(start.duration / 2);
+  const end = getBlackoutFadeHud(start.duration);
+  assert.equal(start.alpha, 0);
+  assert.ok(middle.alpha > 0 && middle.alpha < 1);
+  assert.equal(end.alpha, 1);
+  assert.equal(start.showResult, false);
+  assert.equal(end.showResult, true);
+});
+
+test('AC-8.3/T13: jellyfish touch and moray bite trigger the same short red flash', () => {
+  const jellyfish = getDamageFlashHud({ jellyfishTouched: true });
+  const moray = getDamageFlashHud({ morayBitten: true });
+  const inactive = getDamageFlashHud({ remaining: 0 });
+  assert.equal(jellyfish.color, '#ff3b30');
+  assert.equal(moray.alpha, jellyfish.alpha);
+  assert.ok(jellyfish.alpha > 0);
+  assert.equal(inactive.alpha, 0);
+  assert.ok(getDamageFlashHud({ remaining: jellyfish.duration / 2 }).alpha > 0);
 });
 
 test('AC-4.5: successful result text shows fish sold, profit, and total money', async () => {
