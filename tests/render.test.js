@@ -172,6 +172,18 @@ test('AC-8.17: catch value is rendered above its saved position while feedback i
   assert.equal(feedback[2], Math.round((state.diver.y - 1 - state.camera.y) * PIXELS_PER_METER));
 });
 
+test('AC-8.21: gameplay HUD labels O2, EARS, depth in meters and CATCH count', () => {
+  const state = createDiveState({ camera: { x: 0, y: 5 } });
+  state.fishCarried = 3;
+  state.oxygen = 100;
+  const labels = [];
+  renderDive(renderContext({ fillText: (text) => labels.push(text) }), state);
+  assert.ok(labels.includes('O2'));
+  assert.ok(labels.includes('EARS'));
+  assert.ok(labels.some((text) => /^\d+\.\d m$/.test(text)));
+  assert.ok(labels.includes('CATCH 3'));
+});
+
 function renderCapture(state) {
   const capture = { fills: [], translations: [] };
   let fillStyle = '';

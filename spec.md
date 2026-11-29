@@ -216,11 +216,16 @@ The seabed slopes from about 15 m at the left edge to 40 m at the right edge, so
 - Only a circle around the diver is clearly visible: `LIGHT_RADIUS = 5` m base, widened by the flashlight upgrade.
 - **Creature visibility (this is what makes searching fun):** it depends on the **creature's own depth**, not on the diver's depth. A creature shallower than `CREATURE_HIDE_DEPTH = 15` m (the zone boundary) is always drawn. A creature deeper than that is drawn only while it is inside the light circle around the diver. This applies to every fish and to jellyfish. Terrain and rocks stay faintly visible. Arrows can still hit creatures that are not drawn.
 
-### 5.4 Water and depth `[GAMEPLAY]`
+### 5.4 Water, sky and boat `[GAMEPLAY]`
 
-- **There is no backdrop image.** The water is a solid color, `WATER_COLOR = #0c3559`, drawn first. The darkness overlay (5.3) is drawn on top of the world, so the scene fades with the diver's depth.
-- Seagrass (world-anchored, drawn before the seabed fill) gives the near depth cue.
-- **No placeholder scenery:** no ruins square, no haze band, no grass stems.
+- There is no backdrop image and no placeholder scenery (no ruins square, haze band or grass stems).
+- **Water color by world depth** (anchored to the world, so it scrolls with the camera): 6 flat bands, from `WATER_SURFACE_COLOR = #1798C0` at depth 0 to `WATER_COLOR = #0C3559` at 15 m, and `WATER_COLOR` below 15 m. Bands, not a smooth gradient, to stay pixel art. The darkness overlay (5.3) is still drawn on top and still depends on the diver's depth.
+- **Surface line:** a 2 px Sea Foam (`#A8E9E3`) line at depth 0 whose wave pattern shifts every 0.5 s.
+- **Light rays:** 5 soft diagonal beams from the surface that fade out by 15 m depth and sway slowly (period 8 s). Stepped alpha with 3 levels, maximum 0.12. Drawn behind the creatures.
+- **Sky:** above depth 0 the screen shows up to `SKY_VIEW_METERS = 3` m of sky, in 3 flat bands from `#A8E9E3` to `#6FD0E0`. The camera never shows more than that.
+- **Boat:** `assets/boat.png` (80×22) is drawn at `BOAT_X = 60` m with its lowest 4 px below the surface line, bobbing ±1 px with a 3 s period. It is drawn after the water and sky and before the diver and creatures. It is only a visual: no collision, and the diver passes through it.
+- **Marine snow and bubbles (visual only):** 40 tiny particles drift slowly upward at half the camera speed, and the diver releases a small bubble about once per second. They use a separate cosmetic RNG and never affect a game rule.
+- Seagrass stays as the near depth cue.
 
 ### 5.5 Fish per dive `[GAMEPLAY]`
 
@@ -363,7 +368,7 @@ Purpose: the player must be able to learn every rule and the physics of the game
 | Jellyfish | 2 frames | ready |
 | Rocks and seabed | 6–8 tileable pieces | |
 | Seagrass and water backdrop | ready | `seagrass.png` and `water_bg.png` |
-| Boat | 1 | |
+| Boat | 1 | ready: `boat.png`, 80×22 |
 | Simplified logo and seahorse | 2 | simpler than the full brand art |
 
 Draw priority: diver, then fish, then rocks. Use placeholders until sprites arrive.
@@ -459,7 +464,11 @@ Each row must become an automated test (name contains the ID). Tolerances are in
 | AC-5.15 | Creature at depth 16 m (any diver depth), light radius 5, diver 8 m away / 4 m away | not drawn / drawn |
 | AC-5.16 | Creature at depth 10 m, diver at depth 30 m, 12 m away | drawn (the diver's depth does not matter) |
 | AC-5.17 | All crevices in the terrain data | at least 3 distinct widths and at least 2 distinct wall heights |
-| AC-5.18 | A dive is rendered | the water is the solid color `WATER_COLOR` drawn first, then the world, then the darkness overlay; no backdrop image, no ruins square, no haze band and no grass stems are drawn |
+| AC-5.18 | A dive is rendered | the water is drawn in depth color bands, then the world, then the darkness overlay; no backdrop image, ruins square, haze band or grass stems are drawn |
+| AC-5.19 | Water color at depth 0 / 7.5 m / 15 m / 30 m | `WATER_SURFACE_COLOR` / a band color between the two / `WATER_COLOR` / `WATER_COLOR`; exactly 6 distinct colors between 0 and 15 m |
+| AC-5.20 | A dive starts and the camera follows the diver | the surface line is `SKY_VIEW_METERS` (3 m) below the top of the screen, and the camera never shows more than 3 m of sky |
+| AC-5.21 | The boat is drawn | its center x is `BOAT_X`, its lowest 4 px are below the surface line, it is drawn before the diver and creatures, and it has no collision (the diver passes through it) |
+| AC-5.22 | Particles and bubbles run | they never use the game RNG and never change any game state: the same seed gives the same dive with or without them |
 
 ### 9.6 Controls and movement
 

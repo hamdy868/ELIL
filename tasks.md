@@ -163,8 +163,8 @@ docs/trace.md            task → AC → commit log (for the presentation)
 
 ## Revised order after the T14 playtest (Nov 29)
 
-Done: T01 to T14. The moray (T08b) is **cancelled**: it was removed from the game.
-Next: **T19** (visibility by creature depth) → **T17** (UI polish) → **T15** (tuning) → **T16** (deploy and README).
+Done: T01 to T14, T17, T18 and T19. The moray (T08b) is **cancelled**: it was removed from the game.
+Next: **T20** (water, sky and boat) → **T15** (tuning, can be done by hand in `src/constants.js`) → **T16** (README and deploy).
 
 **T18 Cleanup and gameplay fixes** (est. 1 h 30)
 - Spec: 4, 4.1, 5.2, 5.4, 5.5, 8.3
@@ -175,6 +175,11 @@ Next: **T19** (visibility by creature depth) → **T17** (UI polish) → **T15**
 - Spec: 5.3, 5.4
 - AC: 5.15, 5.16, 5.18 (rewritten)
 - Build: creatures are drawn according to their own depth (`CREATURE_HIDE_DEPTH` = 15 m) or while inside the light circle; the water backdrop image is removed and the water is a solid color.
+
+**T20 Water, sky and boat** (est. 1 h)
+- Spec: 5.3, 5.4, 6.3
+- AC: 5.18, 5.19, 5.20, 5.21, 5.22
+- Build: water in 6 depth color bands, the sky above the surface, the surface line, light rays, the boat sprite, and visual-only marine snow and bubbles with a separate cosmetic RNG. Remove the placeholder boat rectangle.
 
 **T17 UI polish** (est. 1 h 30)
 - Spec: 8.4, 8.7

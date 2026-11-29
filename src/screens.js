@@ -59,12 +59,16 @@ import {
   MENU_BUTTON_WIDTH,
   MENU_BUTTON_X,
   MENU_BUTTON_Y,
+  MENU_DISABLED_BUTTON_HEIGHT,
+  MENU_DISABLED_BUTTON_STEP,
+  MENU_DISABLED_BUTTON_Y,
   MENU_HINT_OFFSET,
-  MENU_PANEL_ALPHA,
+  MENU_NOTICE_Y,
   MENU_PANEL_HEIGHT,
   MENU_PANEL_WIDTH,
   MENU_PANEL_X,
   MENU_PANEL_Y,
+  MENU_TAGLINE_Y,
   MENU_TITLE_Y,
   MENU_DISABLED_HINT,
   RESULT_BLACKOUT_TITLE,
@@ -74,7 +78,6 @@ import {
   RESULT_BUTTON_Y,
   RESULT_DETAILS_Y,
   RESULT_MONEY_Y,
-  RESULT_PANEL_ALPHA,
   RESULT_TITLE,
   RESULT_TITLE_Y,
   SCREEN_BACK_BUTTON_WIDTH,
@@ -90,7 +93,6 @@ import {
   SCREEN_BUTTON_LABEL_OFFSET,
   SCREEN_TEXT_FONT_PX,
   SCREEN_TITLE_FONT_PX,
-  MENU_HINT_RIGHT_INSET,
   MENU_ITEM_FONT_PX,
   MENU_TITLE_FONT_PX,
   SETTINGS_RESET_HEIGHT,
@@ -98,9 +100,10 @@ import {
   SETTINGS_RESET_Y,
   SETTINGS_TITLE_Y,
   EQUIPMENT_TITLE_Y,
-  RESULT_PANEL_HEIGHT,
-  RESULT_PANEL_SIDE_INSET,
-  RESULT_PANEL_TOP,
+  SCREEN_PANEL_HEIGHT,
+  SCREEN_PANEL_WIDTH,
+  SCREEN_PANEL_X,
+  SCREEN_PANEL_Y,
   RESULT_PROFIT_LINE_OFFSET,
   RESULT_MONEY_LINE_OFFSET,
   UPGRADE_KEYS,
@@ -108,9 +111,25 @@ import {
   RANGE_UPGRADE_PRICES,
   LIGHT_UPGRADE_PRICES,
   NET_UPGRADE_PRICES,
+  PIXEL_FONT_FAMILY,
+  PIXEL_FONT_SRC,
+  PIXEL_FONT_SIZE_SMALL,
+  PIXEL_TEXT_SHADOW_COLOR,
+  PIXEL_TEXT_SHADOW_OFFSET,
+  PIXEL_TEXT_SHADOW_BLUR,
+  NINE_SLICE_BORDER_BUTTON,
+  NINE_SLICE_BORDER_PANEL,
+  UI_ASSET_SOURCES,
+  UI_DISABLED_TEXT_COLOR,
+  UI_PALETTE_DEEP_OCEAN,
+  UI_PALETTE_OCEAN_BLUE,
+  UI_PALETTE_SEA_FOAM,
+  UI_PALETTE_GOLD,
+  UI_PANEL_FALLBACK_ALPHA,
 } from './constants.js';
 import { upgradeValue } from './economy.js';
 import { renderDive } from './render.js';
+import { drawNineSlice } from './nine_slice.js';
 
 const MENU_ENTRIES = [
   { label: 'Play', action: 'play', enabled: true },
@@ -138,17 +157,40 @@ const UPGRADE_PRICES = {
 
 /** Return menu labels, actions, enabled state, and fixed button bounds. */
 export function getMenuModel() {
+  let enabledIndex = 0;
+  let disabledIndex = 0;
   return {
-    items: MENU_ENTRIES.map((item, index) => ({
+    panel: { x: MENU_PANEL_X, y: MENU_PANEL_Y, width: MENU_PANEL_WIDTH, height: MENU_PANEL_HEIGHT },
+    items: MENU_ENTRIES.map((item) => ({
       ...item,
       rect: {
         x: MENU_BUTTON_X,
-        y: MENU_BUTTON_Y + index * MENU_BUTTON_STEP,
+        y: item.enabled
+          ? MENU_BUTTON_Y + enabledIndex++ * MENU_BUTTON_STEP
+          : MENU_DISABLED_BUTTON_Y + disabledIndex++ * MENU_DISABLED_BUTTON_STEP,
         width: MENU_BUTTON_WIDTH,
-        height: MENU_BUTTON_HEIGHT,
+        height: item.enabled ? MENU_BUTTON_HEIGHT : MENU_DISABLED_BUTTON_HEIGHT,
       },
     })),
   };
+}
+
+/** Return whether a click is on a disabled main-menu entry. */
+export function isDisabledMenuButtonAt(x, y) {
+  return getMenuModel().items.some((item) => !item.enabled && contains(item.rect, x, y));
+}
+
+/** Load the pixel font before rendering; headless and unsupported contexts safely use the fallback font. */
+export async function loadPixelFont(documentRef = globalThis.document, FontFaceClass = globalThis.FontFace) {
+  if (!documentRef?.fonts || typeof documentRef.fonts.add !== 'function' || typeof FontFaceClass !== 'function') return false;
+  try {
+    const face = new FontFaceClass(PIXEL_FONT_FAMILY, `url("${PIXEL_FONT_SRC}")`);
+    await face.load();
+    documentRef.fonts.add(face);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Return current money and the four upgrade cards. */
@@ -248,80 +290,83 @@ export function transitionScreen(screen, action, page = 1) {
 }
 
 /** Render one app screen. The menu background is only used in the menu branch. */
-export function renderScreen(ctx, appState, { backgroundImage, spriteImages } = {}) {
+export function renderScreen(ctx, appState, { backgroundImage, spriteImages, uiImages } = {}) {
   ctx.imageSmoothingEnabled = false;
+  setTextStyle(ctx);
   if (appState.screen === SCREEN_MAIN_MENU) {
-    renderMainMenu(ctx, appState.menuBackgroundEnabled === false ? null : backgroundImage);
+    renderMainMenu(ctx, appState.menuBackgroundEnabled === false ? null : backgroundImage, uiImages, appState);
   } else if (appState.screen === SCREEN_EQUIPMENT) {
-    renderEquipment(ctx, appState.profile);
+    renderEquipment(ctx, appState.profile, uiImages, appState);
   } else if (appState.screen === SCREEN_SETTINGS) {
-    renderSettings(ctx);
+    renderSettings(ctx, uiImages, appState);
   } else if (appState.screen === SCREEN_INSTRUCTIONS) {
-    renderInstructions(ctx, appState.instructionsPage ?? 1);
+    renderInstructions(ctx, appState.instructionsPage ?? 1, uiImages, appState);
   } else if (appState.screen === SCREEN_RESULT) {
-    renderResult(ctx, appState.result);
+    renderResult(ctx, appState.result, uiImages, appState);
   } else if (appState.screen === SCREEN_GAMEPLAY && appState.gameState) {
     renderDive(ctx, { ...appState.gameState, blackoutAlpha: appState.blackoutAlpha ?? 0 }, spriteImages);
   }
 }
 
-function renderMainMenu(ctx, backgroundImage) {
+function renderMainMenu(ctx, backgroundImage, uiImages, appState) {
   if (backgroundImage && backgroundImage.complete && backgroundImage.naturalWidth > 0) {
     ctx.drawImage(backgroundImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   } else {
-    ctx.fillStyle = '#0c3559';
+    ctx.fillStyle = UI_PALETTE_DEEP_OCEAN;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   }
-  ctx.globalAlpha = MENU_PANEL_ALPHA;
-  ctx.fillStyle = '#071522';
-  ctx.fillRect(MENU_PANEL_X, MENU_PANEL_Y, MENU_PANEL_WIDTH, MENU_PANEL_HEIGHT);
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `${MENU_TITLE_FONT_PX}px monospace`;
+  drawPanel(ctx, getMenuModel().panel, uiImages);
+  ctx.fillStyle = UI_PALETTE_GOLD;
+  ctx.font = `${MENU_TITLE_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
   ctx.textAlign = 'center';
-  ctx.fillText('ELIL', CANVAS_WIDTH / 2, MENU_TITLE_Y);
-  ctx.font = `${MENU_ITEM_FONT_PX}px monospace`;
+  drawText(ctx, 'ELIL', MENU_PANEL_X + MENU_PANEL_WIDTH / 2, MENU_TITLE_Y);
+  ctx.fillStyle = UI_PALETTE_SEA_FOAM;
+  ctx.font = `${MENU_ITEM_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+  drawText(ctx, 'ZUWARA SEA', MENU_PANEL_X + MENU_PANEL_WIDTH / 2, MENU_TAGLINE_Y);
   for (const item of getMenuModel().items) {
-    ctx.fillStyle = item.enabled ? '#24536c' : '#41474d';
-    ctx.fillRect(item.rect.x, item.rect.y, item.rect.width, item.rect.height);
-    ctx.fillStyle = item.enabled ? '#ffffff' : '#a9adb2';
-    ctx.fillText(item.label, CANVAS_WIDTH / 2, item.rect.y + MENU_HINT_OFFSET);
-    if (!item.enabled) {
-      ctx.textAlign = 'right';
-      ctx.fillText(item.hint, item.rect.x + item.rect.width - MENU_HINT_RIGHT_INSET, item.rect.y + MENU_HINT_OFFSET);
-      ctx.textAlign = 'center';
-    }
+    const hovered = item.enabled && contains(item.rect, appState.mouseX ?? -1, appState.mouseY ?? -1);
+    drawButton(ctx, item.rect, uiImages, item.enabled ? (hovered ? 'hover' : 'normal') : 'disabled');
+    drawButtonLabel(ctx, item.rect, item.label, item.enabled ? '#ffffff' : UI_DISABLED_TEXT_COLOR);
+  }
+  if (appState.comingSoonNotice) {
+    ctx.fillStyle = UI_DISABLED_TEXT_COLOR;
+    ctx.font = `${MENU_ITEM_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+    ctx.textAlign = 'center';
+    drawText(ctx, appState.comingSoonNotice, MENU_PANEL_X + MENU_PANEL_WIDTH / 2, MENU_NOTICE_Y);
   }
 }
 
-function renderEquipment(ctx, profile) {
-  fillScreen(ctx, '#09263d');
+function renderEquipment(ctx, profile, uiImages, appState) {
+  fillScreen(ctx, UI_PALETTE_DEEP_OCEAN);
+  drawPanel(ctx, screenPanel(), uiImages);
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.font = `${SCREEN_TITLE_FONT_PX}px monospace`;
-  ctx.fillText('Equipment', CANVAS_WIDTH / 2, EQUIPMENT_TITLE_Y);
-  ctx.font = `${SCREEN_TEXT_FONT_PX}px monospace`;
-  ctx.fillText(`Money: ${profile?.money ?? 0}`, CANVAS_WIDTH / 2, EQUIPMENT_MONEY_Y);
+  ctx.font = `${SCREEN_TITLE_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+  drawText(ctx, 'Equipment', CANVAS_WIDTH / 2, EQUIPMENT_TITLE_Y);
+  ctx.font = `${SCREEN_TEXT_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+  drawText(ctx, `Money: ${profile?.money ?? 0}`, CANVAS_WIDTH / 2, EQUIPMENT_MONEY_Y);
   for (const card of getEquipmentModel(profile).cards) {
     ctx.fillStyle = '#163b53';
     ctx.fillRect(card.rect.x, card.rect.y, card.rect.width, card.rect.height);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'left';
-    ctx.fillText(card.label, card.rect.x + EQUIPMENT_CARD_INSET, card.rect.y + EQUIPMENT_CARD_TITLE_OFFSET);
-    ctx.fillText(`Level ${card.level}: ${card.value}`, card.rect.x + EQUIPMENT_CARD_INSET, card.rect.y + EQUIPMENT_CARD_LEVEL_OFFSET);
-    ctx.fillText(card.price === null ? 'MAX LEVEL' : `Price: ${card.price} | Buy`, card.rect.x + EQUIPMENT_CARD_INSET, card.rect.y + EQUIPMENT_CARD_PRICE_OFFSET);
+    drawText(ctx, card.label, card.rect.x + EQUIPMENT_CARD_INSET, card.rect.y + EQUIPMENT_CARD_TITLE_OFFSET);
+    drawText(ctx, `Level ${card.level}: ${card.value}`, card.rect.x + EQUIPMENT_CARD_INSET, card.rect.y + EQUIPMENT_CARD_LEVEL_OFFSET);
+    drawText(ctx, card.price === null ? 'MAX LEVEL' : `Price: ${card.price} | Buy`, card.rect.x + EQUIPMENT_CARD_INSET, card.rect.y + EQUIPMENT_CARD_PRICE_OFFSET);
   }
-  drawButton(ctx, backButton(), 'Back');
+  drawLabeledButton(ctx, backButton(), 'Back', uiImages, appState);
 }
 
-function renderSettings(ctx) {
-  fillScreen(ctx, '#09263d');
+function renderSettings(ctx, uiImages, appState) {
+  fillScreen(ctx, UI_PALETTE_DEEP_OCEAN);
+  drawPanel(ctx, screenPanel(), uiImages);
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.font = `${SCREEN_TITLE_FONT_PX}px monospace`;
-  ctx.fillText('Settings', CANVAS_WIDTH / 2, SETTINGS_TITLE_Y);
-  drawButton(ctx, { x: (CANVAS_WIDTH - SETTINGS_RESET_WIDTH) / 2, y: SETTINGS_RESET_Y, width: SETTINGS_RESET_WIDTH, height: SETTINGS_RESET_HEIGHT }, 'Reset profile');
-  drawButton(ctx, backButton(), 'Back');
+  ctx.font = `${SCREEN_TITLE_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+  drawText(ctx, 'Settings', CANVAS_WIDTH / 2, SETTINGS_TITLE_Y);
+  const resetButton = { x: (CANVAS_WIDTH - SETTINGS_RESET_WIDTH) / 2, y: SETTINGS_RESET_Y, width: SETTINGS_RESET_WIDTH, height: SETTINGS_RESET_HEIGHT };
+  drawLabeledButton(ctx, resetButton, 'Reset profile', uiImages, appState);
+  drawLabeledButton(ctx, backButton(), 'Back', uiImages, appState);
 }
 
 function getInstructionsPages() {
@@ -425,38 +470,38 @@ function wrapInstructionLine(line) {
   return wrapped;
 }
 
-function renderInstructions(ctx, page) {
-  fillScreen(ctx, '#09263d');
+function renderInstructions(ctx, page, uiImages, appState) {
+  fillScreen(ctx, UI_PALETTE_DEEP_OCEAN);
+  drawPanel(ctx, screenPanel(), uiImages);
   const model = getInstructionsModel(page);
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.font = `${SCREEN_TITLE_FONT_PX}px monospace`;
-  ctx.fillText(model.title, CANVAS_WIDTH / 2, INSTRUCTIONS_TITLE_Y);
-  ctx.font = `${SCREEN_TEXT_FONT_PX}px monospace`;
-  model.lines.forEach((line, index) => ctx.fillText(line, CANVAS_WIDTH / 2, INSTRUCTIONS_TEXT_Y + index * INSTRUCTIONS_LINE_GAP));
-  ctx.fillText(`Page ${model.page} / ${model.pageCount}`, CANVAS_WIDTH / 2, INSTRUCTIONS_PAGE_LABEL_Y);
-  drawButton(ctx, backButton(), 'Back');
-  if (model.page < model.pageCount) drawButton(ctx, model.nextRect, 'Next');
+  ctx.font = `${SCREEN_TITLE_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+  drawText(ctx, model.title, CANVAS_WIDTH / 2, INSTRUCTIONS_TITLE_Y);
+  ctx.font = `${SCREEN_TEXT_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+  model.lines.forEach((line, index) => drawText(ctx, line, CANVAS_WIDTH / 2, INSTRUCTIONS_TEXT_Y + index * INSTRUCTIONS_LINE_GAP));
+  drawText(ctx, `Page ${model.page} / ${model.pageCount}`, CANVAS_WIDTH / 2, INSTRUCTIONS_PAGE_LABEL_Y);
+  drawLabeledButton(ctx, backButton(), 'Back', uiImages, appState);
+  if (model.page < model.pageCount) drawLabeledButton(ctx, model.nextRect, 'Next', uiImages, appState);
 }
 
-function renderResult(ctx, result) {
-  fillScreen(ctx, '#061724');
-  ctx.globalAlpha = RESULT_PANEL_ALPHA;
-  ctx.fillStyle = '#0e3047';
-  ctx.fillRect(RESULT_PANEL_SIDE_INSET, RESULT_PANEL_TOP, CANVAS_WIDTH - 2 * RESULT_PANEL_SIDE_INSET, RESULT_PANEL_HEIGHT);
-  ctx.globalAlpha = 1;
+function renderResult(ctx, result, uiImages, appState) {
+  fillScreen(ctx, UI_PALETTE_DEEP_OCEAN);
+  drawPanel(ctx, screenPanel(), uiImages);
   const model = getDiveResultModel(result);
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.font = `${SCREEN_TITLE_FONT_PX}px monospace`;
-  ctx.fillText(model.title, CANVAS_WIDTH / 2, RESULT_TITLE_Y);
-  ctx.font = `${SCREEN_TEXT_FONT_PX}px monospace`;
-  ctx.fillText(model.details, CANVAS_WIDTH / 2, RESULT_DETAILS_Y);
-  if (model.profit !== null) ctx.fillText(`Total profit: ${model.profit}`, CANVAS_WIDTH / 2, RESULT_MONEY_Y + RESULT_PROFIT_LINE_OFFSET);
-  ctx.fillText(`Money: ${model.totalMoney}`, CANVAS_WIDTH / 2, RESULT_MONEY_Y + RESULT_MONEY_LINE_OFFSET);
+  ctx.font = `${SCREEN_TITLE_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+  drawText(ctx, model.title, CANVAS_WIDTH / 2, RESULT_TITLE_Y);
+  ctx.font = `${SCREEN_TEXT_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+  drawText(ctx, model.details, CANVAS_WIDTH / 2, RESULT_DETAILS_Y);
+  if (model.profit !== null) drawText(ctx, `Total profit: ${model.profit}`, CANVAS_WIDTH / 2, RESULT_MONEY_Y + RESULT_PROFIT_LINE_OFFSET);
+  drawText(ctx, `Money: ${model.totalMoney}`, CANVAS_WIDTH / 2, RESULT_MONEY_Y + RESULT_MONEY_LINE_OFFSET);
   const leftX = (CANVAS_WIDTH - RESULT_BUTTON_WIDTH * RESULT_BUTTON_COUNT - RESULT_BUTTON_GAP) / 2;
-  drawButton(ctx, { x: leftX, y: RESULT_BUTTON_Y, width: RESULT_BUTTON_WIDTH, height: SCREEN_BUTTON_HEIGHT }, 'Dive again');
-  drawButton(ctx, { x: leftX + RESULT_BUTTON_WIDTH + RESULT_BUTTON_GAP, y: RESULT_BUTTON_Y, width: RESULT_BUTTON_WIDTH, height: SCREEN_BUTTON_HEIGHT }, 'Main menu');
+  const againButton = { x: leftX, y: RESULT_BUTTON_Y, width: RESULT_BUTTON_WIDTH, height: SCREEN_BUTTON_HEIGHT };
+  const menuButton = { x: leftX + RESULT_BUTTON_WIDTH + RESULT_BUTTON_GAP, y: RESULT_BUTTON_Y, width: RESULT_BUTTON_WIDTH, height: SCREEN_BUTTON_HEIGHT };
+  drawLabeledButton(ctx, againButton, 'Dive again', uiImages, appState);
+  drawLabeledButton(ctx, menuButton, 'Main menu', uiImages, appState);
 }
 
 function fillScreen(ctx, color) {
@@ -464,13 +509,62 @@ function fillScreen(ctx, color) {
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 }
 
-function drawButton(ctx, rect, label) {
-  ctx.fillStyle = '#24536c';
+function screenPanel() {
+  return { x: SCREEN_PANEL_X, y: SCREEN_PANEL_Y, width: SCREEN_PANEL_WIDTH, height: SCREEN_PANEL_HEIGHT };
+}
+
+function drawPanel(ctx, rect, uiImages) {
+  const image = getUiImage(uiImages, 'panel');
+  if (drawNineSlice(ctx, image, rect, NINE_SLICE_BORDER_PANEL)) return;
+  ctx.globalAlpha = UI_PANEL_FALLBACK_ALPHA;
+  ctx.fillStyle = UI_PALETTE_DEEP_OCEAN;
   ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+  ctx.globalAlpha = 1;
+}
+
+function drawButton(ctx, rect, uiImages, mode = 'normal') {
+  const sourceKey = mode === 'disabled' ? 'buttonDisabled' : mode === 'hover' ? 'buttonHover' : 'button';
+  const image = getUiImage(uiImages, sourceKey);
+  if (drawNineSlice(ctx, image, rect, NINE_SLICE_BORDER_BUTTON)) return;
+  ctx.fillStyle = mode === 'disabled' ? '#41474d' : mode === 'hover' ? UI_PALETTE_OCEAN_BLUE : '#24536c';
+  ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+}
+
+function drawButtonLabel(ctx, rect, label, color) {
   ctx.fillStyle = '#ffffff';
+  if (color) ctx.fillStyle = color;
   ctx.textAlign = 'center';
-  ctx.font = `${SCREEN_TEXT_FONT_PX}px monospace`;
-  ctx.fillText(label, rect.x + rect.width / 2, rect.y + rect.height / 2 + SCREEN_BUTTON_LABEL_OFFSET);
+  ctx.font = `${SCREEN_TEXT_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+  drawText(ctx, label, rect.x + rect.width / 2, rect.y + (rect.height + SCREEN_BUTTON_LABEL_OFFSET) / 2);
+}
+
+function drawText(ctx, text, x, y) {
+  ctx.save();
+  ctx.shadowColor = PIXEL_TEXT_SHADOW_COLOR;
+  ctx.shadowBlur = PIXEL_TEXT_SHADOW_BLUR;
+  ctx.shadowOffsetX = PIXEL_TEXT_SHADOW_OFFSET;
+  ctx.shadowOffsetY = PIXEL_TEXT_SHADOW_OFFSET;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function drawLabeledButton(ctx, rect, label, uiImages, appState) {
+  const mode = buttonMode(rect, appState);
+  drawButton(ctx, rect, uiImages, mode);
+  drawButtonLabel(ctx, rect, label, '#ffffff');
+}
+
+function buttonMode(rect, appState) {
+  return contains(rect, appState.mouseX ?? -1, appState.mouseY ?? -1) ? 'hover' : 'normal';
+}
+
+function getUiImage(uiImages, key) {
+  const image = uiImages?.[key];
+  return image?.complete && image.naturalWidth > 0 ? image : null;
+}
+
+function setTextStyle(ctx) {
+  ctx.font = `${PIXEL_FONT_SIZE_SMALL}px ${PIXEL_FONT_FAMILY}, monospace`;
 }
 
 function backButton() {

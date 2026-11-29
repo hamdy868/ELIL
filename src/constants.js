@@ -230,6 +230,32 @@ export const NET_UPGRADE_PRICES = [80, 200];
 export const UPGRADE_KEYS = ['lung', 'range', 'light', 'net'];
 export const PROFILE_STORAGE_KEY = 'elil.profile';
 
+// Pixel UI assets and typography (Spec 8.7)
+export const UI_ASSET_SOURCES = {
+  panel: 'assets/ui_panel.png',
+  button: 'assets/ui_button.png',
+  buttonHover: 'assets/ui_button_hover.png',
+  buttonDisabled: 'assets/ui_button_disabled.png',
+};
+export const PIXEL_FONT_SRC = 'assets/fonts/PressStart2P.woff2';
+export const PIXEL_FONT_FAMILY = 'PressStart2P';
+export const PIXEL_FONT_SIZE_SMALL = 8;
+export const PIXEL_FONT_SIZE_MEDIUM = 16;
+export const PIXEL_FONT_SIZE_LARGE = 24;
+export const PIXEL_TEXT_SHADOW_COLOR = '#041a2b';
+export const PIXEL_TEXT_SHADOW_OFFSET = 1;
+export const PIXEL_TEXT_SHADOW_BLUR = 0;
+export const NINE_SLICE_BORDER_PANEL = 6;
+export const NINE_SLICE_BORDER_BUTTON = 3;
+export const UI_PALETTE_DEEP_OCEAN = '#062B46';
+export const UI_PALETTE_OCEAN_BLUE = '#087EAA';
+export const UI_PALETTE_AQUA = '#16C8D5';
+export const UI_PALETTE_SEA_FOAM = '#A8E9E3';
+export const UI_PALETTE_GOLD = '#D4A017';
+export const UI_DISABLED_TEXT_COLOR = '#a9adb2';
+export const UI_PANEL_FALLBACK_ALPHA = 0.9;
+export const MENU_NOTICE_DURATION = 1.5;
+
 // Screen names and layout (Spec 8.4)
 export const SCREEN_MAIN_MENU = 'MAIN_MENU';
 export const SCREEN_GAMEPLAY = 'GAMEPLAY';
@@ -238,21 +264,24 @@ export const SCREEN_INSTRUCTIONS = 'INSTRUCTIONS';
 export const SCREEN_SETTINGS = 'SETTINGS';
 export const SCREEN_RESULT = 'RESULT';
 export const MAIN_MENU_BACKGROUND_SRC = 'assets/elil_menu_bg_exciting_lowres.png';
-export const MENU_PANEL_X = 68;
-export const MENU_PANEL_Y = 12;
-export const MENU_PANEL_WIDTH = 248;
-export const MENU_PANEL_HEIGHT = 192;
-export const MENU_PANEL_ALPHA = 0.76;
-export const MENU_BUTTON_X = 94;
-export const MENU_BUTTON_Y = 39;
-export const MENU_BUTTON_WIDTH = 196;
-export const MENU_BUTTON_HEIGHT = 19;
-export const MENU_BUTTON_STEP = 22;
-export const MENU_TITLE_Y = 27;
-export const MENU_HINT_OFFSET = 9;
-export const MENU_HINT_RIGHT_INSET = 5;
-export const MENU_TITLE_FONT_PX = 16;
-export const MENU_ITEM_FONT_PX = 8;
+export const MENU_PANEL_X = 14;
+export const MENU_PANEL_Y = 10;
+export const MENU_PANEL_WIDTH = 132;
+export const MENU_PANEL_HEIGHT = 196;
+export const MENU_BUTTON_X = 26;
+export const MENU_BUTTON_Y = 62;
+export const MENU_BUTTON_WIDTH = 108;
+export const MENU_BUTTON_HEIGHT = 18;
+export const MENU_BUTTON_STEP = 20;
+export const MENU_DISABLED_BUTTON_Y = 145;
+export const MENU_DISABLED_BUTTON_HEIGHT = 14;
+export const MENU_DISABLED_BUTTON_STEP = 18;
+export const MENU_TITLE_Y = 39;
+export const MENU_TAGLINE_Y = 53;
+export const MENU_NOTICE_Y = 202;
+export const MENU_HINT_OFFSET = 10;
+export const MENU_TITLE_FONT_PX = PIXEL_FONT_SIZE_LARGE;
+export const MENU_ITEM_FONT_PX = PIXEL_FONT_SIZE_SMALL;
 export const EQUIPMENT_CARD_LEFT_X = 30;
 export const EQUIPMENT_CARD_RIGHT_X = 198;
 export const EQUIPMENT_CARD_TOP_Y = 48;
@@ -284,10 +313,10 @@ export const RESULT_MONEY_Y = 109;
 export const RESULT_BUTTON_Y = 158;
 export const RESULT_BUTTON_WIDTH = 116;
 export const RESULT_BUTTON_GAP = 16;
-export const RESULT_PANEL_ALPHA = 0.84;
-export const RESULT_PANEL_SIDE_INSET = 18;
-export const RESULT_PANEL_TOP = 34;
-export const RESULT_PANEL_HEIGHT = 142;
+export const SCREEN_PANEL_X = 14;
+export const SCREEN_PANEL_Y = 10;
+export const SCREEN_PANEL_WIDTH = 356;
+export const SCREEN_PANEL_HEIGHT = 196;
 export const RESULT_PROFIT_LINE_OFFSET = -8;
 export const RESULT_MONEY_LINE_OFFSET = 4;
 export const RESULT_TITLE = 'Dive complete';
@@ -299,10 +328,10 @@ export const INSTRUCTIONS_PAGE_COUNT = 7;
 export const INSTRUCTIONS_PAGE_LABEL_Y = 176;
 export const INSTRUCTIONS_NEXT_X = 300;
 export const INSTRUCTIONS_NEXT_WIDTH = 72;
-export const INSTRUCTIONS_BODY_MAX_CHARS = 64;
-export const SCREEN_TITLE_FONT_PX = 12;
-export const SCREEN_TEXT_FONT_PX = 8;
+export const SCREEN_TITLE_FONT_PX = PIXEL_FONT_SIZE_MEDIUM;
+export const SCREEN_TEXT_FONT_PX = PIXEL_FONT_SIZE_SMALL;
 export const SCREEN_BUTTON_LABEL_OFFSET = 3;
+export const INSTRUCTIONS_BODY_MAX_CHARS = 40;
 
 // Dive state machine (Spec 5.6)
 export const DIVE_ARM_DEPTH = 1.0;
@@ -311,10 +340,20 @@ export const DIVE_PHASE_SUCCESS = 'SUCCESS';
 export const DIVE_PHASE_BLACKOUT = 'BLACKOUT';
 
 // HUD layout & timing (Spec 8.2)
-export const OXYGEN_BAR_X = 8;
+export const HUD_OXYGEN_LABEL_X = 8;
+export const HUD_OXYGEN_LABEL_Y = 15;
+export const OXYGEN_BAR_X = 24;
 export const OXYGEN_BAR_Y = 8;
 export const OXYGEN_BAR_WIDTH = 80;
 export const OXYGEN_BAR_HEIGHT = 8;
+export const HUD_FONT_PX = PIXEL_FONT_SIZE_SMALL;
+export const HUD_EARS_LABEL_X = 268;
+export const HUD_EARS_LABEL_Y = 15;
+export const EAR_INDICATOR_X = 310;
+export const EAR_INDICATOR_SIZE = 8;
+export const HUD_DEPTH_RIGHT_INSET = 8;
+export const HUD_CATCH_X = 8;
+export const HUD_CATCH_BOTTOM_INSET = 8;
 export const OXYGEN_FLASH_HZ = 4;
 
 // Ear pressure (Spec 2, 8.2, 8.3)

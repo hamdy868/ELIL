@@ -10,6 +10,20 @@ import {
   OXYGEN_BAR_WIDTH,
   OXYGEN_BAR_X,
   OXYGEN_BAR_Y,
+  HUD_OXYGEN_LABEL_X,
+  HUD_OXYGEN_LABEL_Y,
+  HUD_EARS_LABEL_X,
+  HUD_EARS_LABEL_Y,
+  HUD_DEPTH_RIGHT_INSET,
+  HUD_CATCH_X,
+  HUD_CATCH_BOTTOM_INSET,
+  HUD_FONT_PX,
+  EAR_INDICATOR_X,
+  EAR_INDICATOR_SIZE,
+  PIXEL_FONT_FAMILY,
+  PIXEL_TEXT_SHADOW_COLOR,
+  PIXEL_TEXT_SHADOW_OFFSET,
+  PIXEL_TEXT_SHADOW_BLUR,
   RELOAD_TIME,
   OXYGEN_MAX_BASE,
   PIXELS_PER_METER,
@@ -97,6 +111,7 @@ export function renderDive(ctx, state, spriteImages = {}) {
   const { diver, camera, terrain } = state;
 
   ctx.imageSmoothingEnabled = false;
+  ctx.font = `${HUD_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
 
   const earHud = getEarHud({
     earDebt: state.earDebt ?? 0,
@@ -247,9 +262,9 @@ export function renderDive(ctx, state, spriteImages = {}) {
   drawDarknessMask(ctx, diver, camera, darknessAt(diver.y), lightRadius(state.flashlightLevel ?? 0));
   if (state.catchFeedback?.remaining > 0 && typeof ctx.fillText === 'function') {
     ctx.fillStyle = '#ffffff';
-    ctx.font = '8px monospace';
+    ctx.font = `${HUD_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText(
+    drawTextWithShadow(ctx,
       state.catchFeedback.text,
       Math.round((state.catchFeedback.x - camera.x) * PIXELS_PER_METER),
       Math.round((state.catchFeedback.y - camera.y) * PIXELS_PER_METER)
@@ -276,9 +291,9 @@ export function renderDive(ctx, state, spriteImages = {}) {
   }
   if (typeof ctx.fillText === 'function' && typeof state.fishCarried === 'number') {
     ctx.fillStyle = '#ffffff';
-    ctx.font = '8px monospace';
+    ctx.font = `${HUD_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
     ctx.textAlign = 'left';
-    ctx.fillText(`Catch: ${state.fishCarried}`, OXYGEN_BAR_X, CANVAS_HEIGHT - OXYGEN_BAR_Y);
+    drawTextWithShadow(ctx, `CATCH ${state.fishCarried}`, HUD_CATCH_X, CANVAS_HEIGHT - HUD_CATCH_BOTTOM_INSET);
   }
 
   // HUD: oxygen bar at top left with ascent marker
@@ -289,6 +304,13 @@ export function renderDive(ctx, state, spriteImages = {}) {
       requiredOxygen: state.requiredOxygen ?? 0,
       elapsedTime: state.elapsedTime ?? 0,
     });
+
+    if (typeof ctx.fillText === 'function') {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `${HUD_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+      ctx.textAlign = 'left';
+      drawTextWithShadow(ctx, 'O2', HUD_OXYGEN_LABEL_X, HUD_OXYGEN_LABEL_Y);
+    }
 
     ctx.fillStyle = '#091526';
     ctx.fillRect(OXYGEN_BAR_X - 1, OXYGEN_BAR_Y - 1, OXYGEN_BAR_WIDTH + 2, OXYGEN_BAR_HEIGHT + 2);
@@ -338,30 +360,34 @@ export function renderDive(ctx, state, spriteImages = {}) {
   }
 
   // Depth counter at top right + ear indicator next to it
-  const indicatorSize = 8;
-  const indicatorX = CANVAS_WIDTH - 48;
   const indicatorY = OXYGEN_BAR_Y;
+  if (typeof ctx.fillText === 'function') {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `${HUD_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
+    ctx.textAlign = 'left';
+    drawTextWithShadow(ctx, 'EARS', HUD_EARS_LABEL_X, HUD_EARS_LABEL_Y);
+  }
   ctx.fillStyle = '#091526';
-  ctx.fillRect(indicatorX - 1, indicatorY - 1, indicatorSize + 2, indicatorSize + 2);
+  ctx.fillRect(EAR_INDICATOR_X - 1, indicatorY - 1, EAR_INDICATOR_SIZE + 2, EAR_INDICATOR_SIZE + 2);
   ctx.fillStyle = earHud.indicatorHex;
-  ctx.fillRect(indicatorX, indicatorY, indicatorSize, indicatorSize);
+  ctx.fillRect(EAR_INDICATOR_X, indicatorY, EAR_INDICATOR_SIZE, EAR_INDICATOR_SIZE);
 
   if (earHud.injuryIcon) {
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(indicatorX + 3, indicatorY + 1, 2, 4);
-    ctx.fillRect(indicatorX + 3, indicatorY + 6, 2, 1);
+    ctx.fillRect(EAR_INDICATOR_X + 3, indicatorY + 1, 2, 4);
+    ctx.fillRect(EAR_INDICATOR_X + 3, indicatorY + 6, 2, 1);
   }
 
   if (typeof ctx.fillText === 'function') {
     ctx.fillStyle = '#ffffff';
-    ctx.font = '8px monospace';
+    ctx.font = `${HUD_FONT_PX}px ${PIXEL_FONT_FAMILY}, monospace`;
     ctx.textAlign = 'right';
-    ctx.fillText(getDepthCounterText(diver.y), CANVAS_WIDTH - 8, OXYGEN_BAR_Y + 7);
+    drawTextWithShadow(ctx, getDepthCounterText(diver.y), CANVAS_WIDTH - HUD_DEPTH_RIGHT_INSET, OXYGEN_BAR_Y + 7);
 
     if (earHud.injuryMessage) {
       ctx.fillStyle = '#ff6b6b';
       ctx.textAlign = 'center';
-      ctx.fillText(earHud.injuryMessage, CANVAS_WIDTH / 2, 26);
+      drawTextWithShadow(ctx, earHud.injuryMessage, CANVAS_WIDTH / 2, 26);
     }
   }
 
@@ -536,5 +562,15 @@ function drawDarkEdges(ctx, alpha) {
   ctx.fillRect(0, CANVAS_HEIGHT - edge, CANVAS_WIDTH, edge);
   ctx.fillRect(0, edge, edge, CANVAS_HEIGHT - edge * 2);
   ctx.fillRect(CANVAS_WIDTH - edge, edge, edge, CANVAS_HEIGHT - edge * 2);
+  ctx.restore();
+}
+
+function drawTextWithShadow(ctx, text, x, y) {
+  ctx.save();
+  ctx.shadowColor = PIXEL_TEXT_SHADOW_COLOR;
+  ctx.shadowBlur = PIXEL_TEXT_SHADOW_BLUR;
+  ctx.shadowOffsetX = PIXEL_TEXT_SHADOW_OFFSET;
+  ctx.shadowOffsetY = PIXEL_TEXT_SHADOW_OFFSET;
+  ctx.fillText(text, x, y);
   ctx.restore();
 }

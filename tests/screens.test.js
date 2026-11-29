@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  MAIN_MENU_BACKGROUND_SRC,
+  MENU_NOTICE_DURATION,
   OXYGEN_MAX_BASE,
+  PIXEL_FONT_SRC,
   SPEAR_RANGE,
   FLEE_DIST_SMALL,
   FLEE_DIST_MEDIUM,
   FLEE_DIST_LARGE,
+  UI_ASSET_SOURCES,
   SCREEN_EQUIPMENT,
   SCREEN_GAMEPLAY,
   SCREEN_INSTRUCTIONS,
@@ -21,6 +27,8 @@ import {
   getEquipmentModel,
   getMenuModel,
   getInstructionsModel,
+  isDisabledMenuButtonAt,
+  loadPixelFont,
   renderScreen,
   screenActionAt,
   transitionScreen,
@@ -114,6 +122,119 @@ test('AC-8.16: the menu background asset is drawn on the main menu only', () => 
   }
 });
 
+test('AC-8.18: the lowercase menu background asset is a loadable full-screen image', () => {
+  const path = new URL('../assets/elil_menu_bg_exciting_lowres.png', import.meta.url);
+  assert.equal(MAIN_MENU_BACKGROUND_SRC, 'assets/elil_menu_bg_exciting_lowres.png');
+  assert.equal(existsSync(path), true);
+  assert.ok(statSync(path).size > 0, 'menu background asset must contain image data');
+  const png = readFileSync(path);
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(png.readUInt32BE(16), CANVAS_WIDTH);
+  assert.equal(png.readUInt32BE(20), CANVAS_HEIGHT);
+  const menu = getMenuModel();
+  assert.equal(menu.panel.x, 14);
+  assert.equal(menu.panel.y, 10);
+  assert.equal(menu.panel.width, 132);
+  assert.equal(menu.panel.height, 196);
+  const background = { complete: true, naturalWidth: CANVAS_WIDTH, naturalHeight: CANVAS_HEIGHT };
+  const ctx = recordingContext();
+  renderScreen(ctx, { screen: SCREEN_MAIN_MENU, profile: createProfile() }, { backgroundImage: background });
+  assert.deepEqual(ctx.drawImageCalls[0], [background, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT]);
+});
+
+test('AC-8.19: screen text uses only the pixel font sizes and the dark one-pixel shadow', async () => {
+  const loadEvents = [];
+  class FakeFontFace {
+    constructor(family, source) {
+      assert.equal(family, 'PressStart2P');
+      assert.equal(source, 'url("assets/fonts/PressStart2P.woff2")');
+      loadEvents.push('created');
+    }
+    async load() { loadEvents.push('loaded'); return this; }
+  }
+  const fakeDocument = { fonts: { add: () => loadEvents.push('added') } };
+  assert.equal(await loadPixelFont(fakeDocument, FakeFontFace), true);
+  assert.deepEqual(loadEvents, ['created', 'loaded', 'added']);
+  assert.equal(await loadPixelFont({}, null), false, 'headless contexts should use the fallback font');
+  assert.equal(existsSync(new URL(`../${PIXEL_FONT_SRC}`, import.meta.url)), true);
+
+  const ctx = recordingContext();
+  const fonts = [];
+  let font = '';
+  let shadowColor = '';
+  let shadowOffsetX = 0;
+  let shadowOffsetY = 0;
+  Object.defineProperties(ctx, {
+    font: { get: () => font, set: (value) => { font = value; fonts.push(value); }, configurable: true },
+    shadowColor: { get: () => shadowColor, set: (value) => { shadowColor = value; }, configurable: true },
+    shadowOffsetX: { get: () => shadowOffsetX, set: (value) => { shadowOffsetX = value; }, configurable: true },
+    shadowOffsetY: { get: () => shadowOffsetY, set: (value) => { shadowOffsetY = value; }, configurable: true },
+  });
+  renderScreen(ctx, { screen: SCREEN_MAIN_MENU, profile: createProfile() }, {
+    backgroundImage: { complete: true, naturalWidth: 384, naturalHeight: 216 },
+  });
+  assert.ok(fonts.every((value) => /^(8|16|24)px PressStart2P,/.test(value)));
+  assert.ok(fonts.some((value) => value.startsWith('24px ')));
+  const screenStates = [
+    { screen: SCREEN_EQUIPMENT, profile: createProfile() },
+    { screen: SCREEN_SETTINGS },
+    { screen: SCREEN_INSTRUCTIONS, instructionsPage: 3 },
+    { screen: SCREEN_RESULT, result: { outcome: 'SUCCESS', fish: ['sardine'], profit: 5, totalMoney: 5 } },
+    { screen: SCREEN_GAMEPLAY, gameState: { ...createDiveState(), oxygen: 100 } },
+  ];
+  for (const screenState of screenStates) {
+    const screenFonts = [];
+    const screenCtx = recordingContext();
+    let screenFont = '';
+    Object.defineProperty(screenCtx, 'font', {
+      get: () => screenFont,
+      set: (value) => { screenFont = value; screenFonts.push(value); },
+      configurable: true,
+    });
+    renderScreen(screenCtx, screenState);
+    assert.ok(screenFonts.every((value) => /^(8|16|24)px PressStart2P,/.test(value)), `${screenState.screen} uses allowed pixel font sizes`);
+  }
+  assert.equal(shadowColor, '#041a2b');
+  assert.equal(shadowOffsetX, 1);
+  assert.equal(shadowOffsetY, 1);
+});
+
+test('AC-8.20: menu buttons draw normal, hover and disabled 9-slice states', () => {
+  const menu = getMenuModel();
+  const enabled = menu.items.filter((item) => item.enabled);
+  const disabled = menu.items.filter((item) => !item.enabled);
+  assert.ok(enabled.every(({ rect }) => rect.width === 108 && rect.height === 18));
+  assert.ok(disabled.every(({ rect }) => rect.width === 108 && rect.height === 14));
+  assert.equal(MENU_NOTICE_DURATION, 1.5);
+  const play = menu.items.find((item) => item.action === 'play');
+  const assets = {
+    panel: { complete: true, naturalWidth: 24, naturalHeight: 24 },
+    button: { complete: true, naturalWidth: 16, naturalHeight: 16 },
+    buttonHover: { complete: true, naturalWidth: 16, naturalHeight: 16 },
+    buttonDisabled: { complete: true, naturalWidth: 16, naturalHeight: 16 },
+  };
+  const ctx = recordingContext();
+  renderScreen(ctx, {
+    screen: SCREEN_MAIN_MENU,
+    profile: createProfile(),
+    mouseX: play.rect.x + 1,
+    mouseY: play.rect.y + 1,
+    comingSoonNotice: 'Coming soon',
+  }, {
+    backgroundImage: { complete: true, naturalWidth: 384, naturalHeight: 216 },
+    uiImages: assets,
+  });
+  assert.ok(ctx.drawnImages.includes(assets.panel));
+  assert.ok(ctx.drawnImages.includes(assets.button));
+  assert.ok(ctx.drawnImages.includes(assets.buttonHover));
+  assert.ok(ctx.drawnImages.includes(assets.buttonDisabled));
+  assert.ok(ctx.texts.includes('Coming soon'));
+  for (const source of Object.values(UI_ASSET_SOURCES)) {
+    assert.equal(existsSync(new URL(`../${source}`, import.meta.url)), true, `${source} should exist`);
+  }
+  assert.ok(isDisabledMenuButtonAt(menu.items.find((item) => !item.enabled).rect.x, menu.items.find((item) => !item.enabled).rect.y));
+});
+
 test('screen navigation can leave equipment, settings, instructions, and results for the menu', () => {
   assert.equal(transitionScreen(SCREEN_EQUIPMENT, 'back'), SCREEN_MAIN_MENU);
   assert.equal(transitionScreen(SCREEN_SETTINGS, 'back'), SCREEN_MAIN_MENU);
@@ -171,12 +292,13 @@ test('AC-8.15: instruction numbers come from constants, including oxygen, range,
 });
 
 function recordingContext() {
-  const state = { drawnImages: [], fillRects: [] };
+  const state = { drawnImages: [], drawImageCalls: [], fillRects: [], texts: [] };
   const context = new Proxy(state, {
     get(target, key) {
       if (key in target) return target[key];
       if (key === 'globalAlpha') return 1;
-      if (key === 'drawImage') return (...args) => target.drawnImages.push(args[0]);
+      if (key === 'drawImage') return (...args) => { target.drawnImages.push(args[0]); target.drawImageCalls.push(args); };
+      if (key === 'fillText') return (text) => target.texts.push(text);
       if (key === 'fillRect') return function (...args) {
         target.fillRects.push({ alpha: context.globalAlpha ?? 1, style: context.fillStyle, args });
       };

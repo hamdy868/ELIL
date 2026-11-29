@@ -5,6 +5,8 @@ import {
   BLACKOUT_FADE_DURATION,
   FIXED_DT,
   MAIN_MENU_BACKGROUND_SRC,
+  MENU_DISABLED_HINT,
+  MENU_NOTICE_DURATION,
   SCREEN_EQUIPMENT,
   SCREEN_GAMEPLAY,
   SCREEN_INSTRUCTIONS,
@@ -12,13 +14,14 @@ import {
   SCREEN_RESULT,
   SCREEN_SETTINGS,
   SPRITE_ASSET_SOURCES,
+  UI_ASSET_SOURCES,
   UPGRADE_KEYS,
 } from './constants.js';
 import { buyUpgrade } from './economy.js';
 import { createFixedLoop, createGameState, stepDive } from './game.js';
 import { createInput } from './input.js';
 import { applyCanvasLayout } from './render.js';
-import { renderScreen, screenActionAt, transitionScreen } from './screens.js';
+import { isDisabledMenuButtonAt, loadPixelFont, renderScreen, screenActionAt, transitionScreen } from './screens.js';
 import { getBlackoutFadeHud } from './ui.js';
 import { loadProfile, resetProfile, saveProfile } from './storage.js';
 
@@ -55,7 +58,16 @@ const spriteImages = Object.fromEntries(
     return [key, image];
   })
 );
+const uiImages = Object.fromEntries(
+  Object.entries(UI_ASSET_SOURCES).map(([key, source]) => {
+    const image = new Image();
+    image.src = source;
+    return [key, image];
+  })
+);
 const input = createInput(window, canvas);
+let mousePosition = { x: 0, y: 0 };
+let comingSoonRemaining = 0;
 
 function beginDive({ suppressHeldFire = false } = {}) {
   gameState = createGameState({ profile, seed: nextDiveSeed() });
@@ -68,6 +80,8 @@ function beginDive({ suppressHeldFire = false } = {}) {
 
 const loop = createFixedLoop((dt) => {
   const currentInput = input.getInput(gameState?.camera ?? { x: 0, y: 0 });
+  mousePosition = { x: currentInput.screenX, y: currentInput.screenY };
+  comingSoonRemaining = Math.max(0, comingSoonRemaining - dt);
 
   if (screen === SCREEN_GAMEPLAY) {
     if (gameState.phase !== DIVE_PHASE_DIVING) {
@@ -103,13 +117,19 @@ const loop = createFixedLoop((dt) => {
   let action = currentInput.click
     ? screenActionAt(screen, currentInput.screenX, currentInput.screenY, profile, instructionsPage)
     : null;
+  if (!action && currentInput.click && screen === SCREEN_MAIN_MENU &&
+      isDisabledMenuButtonAt(currentInput.screenX, currentInput.screenY)) {
+    action = 'comingSoon';
+  }
   if (!action && currentInput.back) action = screen === SCREEN_INSTRUCTIONS ? 'escape' : 'back';
   if (!action && currentInput.confirm) {
     if (screen === SCREEN_MAIN_MENU) action = 'play';
     else if (screen === SCREEN_RESULT) action = 'again';
   }
 
-  if (action === 'play' || action === 'again') {
+  if (action === 'comingSoon') {
+    comingSoonRemaining = MENU_NOTICE_DURATION;
+  } else if (action === 'play' || action === 'again') {
     beginDive({ suppressHeldFire: currentInput.click && currentInput.fireHeld });
   } else if (action === 'reset') {
     profile = resetProfile();
@@ -151,8 +171,19 @@ function frame(nowMs) {
   const blackoutAlpha = screen === SCREEN_GAMEPLAY && gameState?.phase === DIVE_PHASE_BLACKOUT
     ? getBlackoutFadeHud(blackoutElapsed).alpha
     : 0;
-  renderScreen(ctx, { screen, profile, gameState, result, instructionsPage, blackoutAlpha, menuBackgroundEnabled }, { backgroundImage: menuBackground, spriteImages });
+  renderScreen(ctx, {
+    screen,
+    profile,
+    gameState,
+    result,
+    instructionsPage,
+    blackoutAlpha,
+    menuBackgroundEnabled,
+    mouseX: mousePosition.x,
+    mouseY: mousePosition.y,
+    comingSoonNotice: comingSoonRemaining > 0 ? MENU_DISABLED_HINT : null,
+  }, { backgroundImage: menuBackground, spriteImages, uiImages });
   requestAnimationFrame(frame);
 }
 
-requestAnimationFrame(frame);
+loadPixelFont(document).then(() => requestAnimationFrame(frame));

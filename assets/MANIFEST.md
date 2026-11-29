@@ -23,3 +23,5 @@ Scale: the game draws 12.8 px per meter. These sizes replace the placeholder siz
 | fonts/PressStart2P.woff2 | font | sizes 8, 16, 24 only | load with the FontFace API. License: fonts/PressStart2P-LICENSE.txt (OFL) |
 
 There is no moray in the game. The old `moray.png` was deleted: remove any code that loads it.
+| boat.png | 1 | 80 x 22 | rowboat at the surface. Draw it at BOAT_X with its lowest 4 px below the surface line |
+| elil_menu_bg_exciting_lowres.png | background | 384 x 216 | main menu only. This is the real image (about 50 KB). A 0-byte or tiny placeholder copy must be replaced by it |
