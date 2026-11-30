@@ -48,7 +48,6 @@ let screen = SCREEN_MAIN_MENU;
 let blackoutElapsed = 0;
 let instructionsPage = 1;
 let ignoreFireUntilRelease = false;
-let menuBackgroundEnabled = true;
 const menuBackground = new Image();
 menuBackground.src = MAIN_MENU_BACKGROUND_SRC;
 const spriteImages = Object.fromEntries(
@@ -75,7 +74,6 @@ function beginDive({ suppressHeldFire = false } = {}) {
   screen = SCREEN_GAMEPLAY;
   blackoutElapsed = 0;
   ignoreFireUntilRelease = suppressHeldFire;
-  menuBackgroundEnabled = false;
 }
 
 const loop = createFixedLoop((dt) => {
@@ -178,7 +176,6 @@ function frame(nowMs) {
     result,
     instructionsPage,
     blackoutAlpha,
-    menuBackgroundEnabled,
     mouseX: mousePosition.x,
     mouseY: mousePosition.y,
     comingSoonNotice: comingSoonRemaining > 0 ? MENU_DISABLED_HINT : null,

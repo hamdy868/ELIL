@@ -294,7 +294,7 @@ export function renderScreen(ctx, appState, { backgroundImage, spriteImages, uiI
   ctx.imageSmoothingEnabled = false;
   setTextStyle(ctx);
   if (appState.screen === SCREEN_MAIN_MENU) {
-    renderMainMenu(ctx, appState.menuBackgroundEnabled === false ? null : backgroundImage, uiImages, appState);
+    renderMainMenu(ctx, backgroundImage, uiImages, appState);
   } else if (appState.screen === SCREEN_EQUIPMENT) {
     renderEquipment(ctx, appState.profile, uiImages, appState);
   } else if (appState.screen === SCREEN_SETTINGS) {

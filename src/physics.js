@@ -283,7 +283,7 @@ export function step(state, input = {}, dt = FIXED_DT) {
   const camAlpha = 1 - Math.exp(-CAMERA_SMOOTHING * dt);
   const nextCamera = {
     x: camera.x + (targetCam.x - camera.x) * camAlpha,
-    y: camera.y + (targetCam.y - camera.y) * camAlpha,
+    y: clamp(camera.y + (targetCam.y - camera.y) * camAlpha, CAMERA_MIN_Y, WORLD_DEPTH - CAMERA_HEIGHT),
   };
 
   return {

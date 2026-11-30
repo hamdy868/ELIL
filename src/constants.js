@@ -5,6 +5,8 @@ export const CANVAS_WIDTH = 384;
 export const CANVAS_HEIGHT = 216;
 export const FIXED_DT = 1 / 60;
 export const PIXELS_PER_METER = 12.8;
+export const BOAT_SOURCE = 'assets/boat.png';
+export const BOAT_FALLBACK_COLOR = '#8b5a2b';
 
 // Sprite assets, animation, and draw dimensions (Spec 8.1, 8.5)
 export const SPRITE_ASSET_SOURCES = {
@@ -17,6 +19,7 @@ export const SPRITE_ASSET_SOURCES = {
   rockTile: 'assets/rock_tile.png',
   sandTile: 'assets/sand_tile.png',
   seagrass: 'assets/seagrass.png',
+  boat: BOAT_SOURCE,
 };
 export const DIVER_FRAME_COUNT = 2;
 export const FISH_FRAME_COUNT = 2;
@@ -44,7 +47,50 @@ export const SPEARGUN_LINE_COLOR = '#d6dce4';
 export const SEAGRASS_DRAW_WIDTH_PX = 129;
 export const SEAGRASS_DRAW_HEIGHT_PX = 26;
 export const SEAGRASS_WORLD_X = [1, 10, 19];
-export const WATER_COLOR = '#0c3559';
+export const WATER_SURFACE_COLOR = '#1798C0';
+export const WATER_COLOR = '#0C3559';
+export const WATER_BAND_COUNT = 6;
+export const WATER_BAND_MAX_DEPTH = 15;
+export const WATER_BAND_COLORS = [
+  WATER_SURFACE_COLOR,
+  '#1684B0',
+  '#1473A0',
+  '#12638A',
+  '#104A6B',
+  WATER_COLOR,
+];
+export const SKY_VIEW_METERS = 3;
+export const SKY_BAND_COUNT = 3;
+export const SKY_BAND_COLORS = ['#6FD0E0', '#88DDE1', '#A8E9E3'];
+export const SEA_FOAM_COLOR = '#A8E9E3';
+export const WATER_SURFACE_LINE_HEIGHT_PX = 2;
+export const WATER_SURFACE_WAVE_SHIFT_SECONDS = 0.5;
+export const WATER_SURFACE_WAVE_SEGMENT_WIDTH_PX = 4;
+export const WATER_SURFACE_WAVE_PATTERN = [0, 1, 0, -1];
+export const LIGHT_RAY_COUNT = 5;
+export const LIGHT_RAY_MAX_DEPTH = 15;
+export const LIGHT_RAY_SWAY_PERIOD_SECONDS = 8;
+export const LIGHT_RAY_SWAY_AMPLITUDE_PX = 8;
+export const LIGHT_RAY_WIDTH_PX = 24;
+export const LIGHT_RAY_SLOPE_PX_PER_METER = 0.4;
+export const LIGHT_RAY_ALPHA_LEVELS = [0.12, 0.08, 0.04];
+export const LIGHT_RAY_COLOR = '#A8E9E3';
+export const BOAT_WIDTH_PX = 80;
+export const BOAT_HEIGHT_PX = 22;
+export const BOAT_BOTTOM_BELOW_SURFACE_PX = 4;
+export const BOAT_BOB_AMPLITUDE_PX = 1;
+export const BOAT_BOB_PERIOD_SECONDS = 3;
+export const MARINE_SNOW_COUNT = 40;
+export const MARINE_SNOW_COLOR = '#A8E9E3';
+export const MARINE_SNOW_SIZE_PX = 1;
+export const MARINE_SNOW_CAMERA_SPEED_MULT = 0.5;
+export const MARINE_SNOW_RISE_SPEED_PX_PER_SECOND = 0.35;
+export const COSMETIC_RNG_SEED = 19417;
+export const BUBBLE_COLOR = '#A8E9E3';
+export const BUBBLE_PERIOD_SECONDS = 1;
+export const BUBBLE_ACTIVE_DURATION_SECONDS = 0.5;
+export const BUBBLE_RISE_SPEED_PX_PER_SECOND = 7;
+export const BUBBLE_RADIUS_PX = 2;
 
 // World bounds and zones (Spec 5, 5.1)
 export const WORLD_WIDTH = 120;
@@ -104,7 +150,7 @@ export const FIN_SWAY_RATE = 6.0;
 export const CAMERA_WIDTH = CANVAS_WIDTH / PIXELS_PER_METER;
 export const CAMERA_HEIGHT = CANVAS_HEIGHT / PIXELS_PER_METER;
 export const CAMERA_SMOOTHING = 8.0;
-export const CAMERA_MIN_Y = -2;
+export const CAMERA_MIN_Y = -SKY_VIEW_METERS;
 
 // Light and visibility (Spec 5.3)
 export const LIGHT_RADIUS = 5;

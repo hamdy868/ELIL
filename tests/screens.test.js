@@ -94,7 +94,7 @@ test('AC-8.10: results show successful sales or blackout with the lost catch', (
   assert.equal(blackout.totalMoney, 135);
 });
 
-test('AC-8.16: the menu background asset is drawn on the main menu only', () => {
+test('AC-8.16: menu background follows the current screen and returns after a dive', () => {
   assert.equal(existsSync(new URL('../assets/elil_menu_bg_exciting_lowres.png', import.meta.url)), true);
   const image = { complete: true, naturalWidth: 384, naturalHeight: 216 };
   const menuCtx = recordingContext();
@@ -102,15 +102,17 @@ test('AC-8.16: the menu background asset is drawn on the main menu only', () => 
   assert.equal(menuCtx.drawnImages.length, 1);
   assert.ok(menuCtx.fillRects.some(({ alpha }) => alpha < 1), 'expected a translucent panel behind the menu');
 
+  const resultScreen = transitionScreen(SCREEN_GAMEPLAY, 'success');
+  const returnedScreen = transitionScreen(resultScreen, 'menu');
   const returnedMenuCtx = recordingContext();
   renderScreen(returnedMenuCtx, {
-    screen: SCREEN_MAIN_MENU,
+    screen: returnedScreen,
     profile: createProfile(),
     menuBackgroundEnabled: false,
   }, { backgroundImage: image });
-  assert.equal(returnedMenuCtx.drawnImages.length, 0, 'the menu image stays disabled after Play has been pressed');
+  assert.equal(returnedMenuCtx.drawnImages.length, 1, 'the menu image is drawn again after returning from a dive');
 
-  for (const screen of [SCREEN_GAMEPLAY, SCREEN_EQUIPMENT, SCREEN_RESULT, SCREEN_INSTRUCTIONS]) {
+  for (const screen of [SCREEN_GAMEPLAY, SCREEN_EQUIPMENT, SCREEN_SETTINGS, SCREEN_RESULT, SCREEN_INSTRUCTIONS]) {
     const ctx = recordingContext();
     renderScreen(ctx, {
       screen,

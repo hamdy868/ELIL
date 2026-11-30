@@ -44,10 +44,45 @@ import {
   SEAGRASS_DRAW_WIDTH_PX,
   SEAGRASS_WORLD_X,
   WATER_COLOR,
+  WATER_BAND_COUNT,
+  WATER_BAND_MAX_DEPTH,
+  WATER_SURFACE_LINE_HEIGHT_PX,
+  WATER_SURFACE_WAVE_SHIFT_SECONDS,
+  WATER_SURFACE_WAVE_SEGMENT_WIDTH_PX,
+  WATER_SURFACE_WAVE_PATTERN,
+  SKY_VIEW_METERS,
+  SKY_BAND_COUNT,
+  SKY_BAND_COLORS,
+  SEA_FOAM_COLOR,
+  LIGHT_RAY_COUNT,
+  LIGHT_RAY_MAX_DEPTH,
+  LIGHT_RAY_SWAY_PERIOD_SECONDS,
+  LIGHT_RAY_SWAY_AMPLITUDE_PX,
+  LIGHT_RAY_WIDTH_PX,
+  LIGHT_RAY_SLOPE_PX_PER_METER,
+  LIGHT_RAY_ALPHA_LEVELS,
+  LIGHT_RAY_COLOR,
+  BOAT_FALLBACK_COLOR,
+  BOAT_WIDTH_PX,
+  BOAT_HEIGHT_PX,
+  BOAT_BOTTOM_BELOW_SURFACE_PX,
+  BOAT_BOB_AMPLITUDE_PX,
+  BOAT_BOB_PERIOD_SECONDS,
+  MARINE_SNOW_COLOR,
+  MARINE_SNOW_SIZE_PX,
+  MARINE_SNOW_CAMERA_SPEED_MULT,
+  MARINE_SNOW_RISE_SPEED_PX_PER_SECOND,
+  BUBBLE_COLOR,
+  BUBBLE_PERIOD_SECONDS,
+  BUBBLE_ACTIVE_DURATION_SECONDS,
+  BUBBLE_RISE_SPEED_PX_PER_SECOND,
+  BUBBLE_RADIUS_PX,
   SPEARGUN_LINE_COLOR,
   SPEARGUN_LINE_LENGTH_PX,
   SPEARGUN_LINE_WIDTH_PX,
 } from './constants.js';
+import { createMarineSnowParticles } from './cosmetics.js';
+import { waterColorAt } from './water.js';
 import { darknessAt, isCreatureVisible, lightRadius } from './lighting.js';
 import { getSeabedDepth } from './world.js';
 import { getAnimationFrameIndex, getDiverSpritePose, getFishSpritePose } from './sprites.js';
@@ -125,10 +160,9 @@ export function renderDive(ctx, state, spriteImages = {}) {
     ctx.translate(swayX, 0);
   }
 
-  ctx.fillStyle = WATER_COLOR;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
   const surfaceScreenY = Math.round((0 - camera.y) * PIXELS_PER_METER);
+  const elapsedTime = state.elapsedTime ?? 0;
+  drawSkyAndWater(ctx, camera);
 
   // Rocks as placeholder circles (drawn before seabed so embedded bottoms are hidden)
   if (terrain?.rocks?.length) {
@@ -184,12 +218,10 @@ export function renderDive(ctx, state, spriteImages = {}) {
     }
   }
 
-  // Boat placeholder at surface, x = BOAT_X
-  const boatScreenX = Math.round((BOAT_X - camera.x) * PIXELS_PER_METER);
-  if (surfaceScreenY >= -20 && surfaceScreenY <= CANVAS_HEIGHT + 20) {
-    ctx.fillStyle = '#8b5a2b';
-    ctx.fillRect(boatScreenX - 24, surfaceScreenY - 8, 48, 8);
-  }
+  drawSurfaceLine(ctx, surfaceScreenY, elapsedTime);
+  drawLightRays(ctx, camera, elapsedTime);
+  drawMarineSnow(ctx, camera, elapsedTime);
+  drawBoat(ctx, spriteImages, camera, surfaceScreenY, elapsedTime);
 
   // Diver sprite (or placeholder circle) with mouse-facing and aiming pose.
   const diverScreenX = Math.round((diver.x - camera.x) * PIXELS_PER_METER);
@@ -258,6 +290,7 @@ export function renderDive(ctx, state, spriteImages = {}) {
     ctx.lineTo(x + arrow.dx * DIVER_RADIUS * PIXELS_PER_METER, y + arrow.dy * DIVER_RADIUS * PIXELS_PER_METER);
     ctx.stroke();
   }
+  drawDiverBubble(ctx, diverScreenX, diverScreenY, elapsedTime);
   // The mask covers terrain and visible creatures equally; the clear circle keeps the diver lit.
   drawDarknessMask(ctx, diver, camera, darknessAt(diver.y), lightRadius(state.flashlightLevel ?? 0));
   if (state.catchFeedback?.remaining > 0 && typeof ctx.fillText === 'function') {
@@ -521,6 +554,111 @@ function drawShallowSeagrass(ctx, terrain, camera, spriteImages) {
       );
     }
   }
+}
+
+function drawSkyAndWater(ctx, camera) {
+  for (let band = 0; band < SKY_BAND_COUNT; band += 1) {
+    const bandDepth = SKY_VIEW_METERS / SKY_BAND_COUNT;
+    const worldTop = -SKY_VIEW_METERS + band * bandDepth;
+    const worldBottom = worldTop + bandDepth;
+    const top = Math.max(0, Math.round((worldTop - camera.y) * PIXELS_PER_METER));
+    const bottom = Math.min(CANVAS_HEIGHT, Math.round((worldBottom - camera.y) * PIXELS_PER_METER));
+    if (bottom > top) {
+      ctx.fillStyle = SKY_BAND_COLORS[SKY_BAND_COUNT - band - 1];
+      ctx.fillRect(0, top, CANVAS_WIDTH, bottom - top);
+    }
+  }
+
+  const waterBandDepth = WATER_BAND_MAX_DEPTH / WATER_BAND_COUNT;
+  for (let band = 0; band < WATER_BAND_COUNT; band += 1) {
+    const worldTop = band * waterBandDepth;
+    const worldBottom = worldTop + waterBandDepth;
+    const top = Math.max(0, Math.round((worldTop - camera.y) * PIXELS_PER_METER));
+    const bottom = Math.min(CANVAS_HEIGHT, Math.round((worldBottom - camera.y) * PIXELS_PER_METER));
+    if (bottom > top) {
+      ctx.fillStyle = waterColorAt(worldTop);
+      ctx.fillRect(0, top, CANVAS_WIDTH, bottom - top);
+    }
+  }
+  const deepTop = Math.max(0, Math.round((WATER_BAND_MAX_DEPTH - camera.y) * PIXELS_PER_METER));
+  if (deepTop < CANVAS_HEIGHT) {
+    ctx.fillStyle = WATER_COLOR;
+    ctx.fillRect(0, deepTop, CANVAS_WIDTH, CANVAS_HEIGHT - deepTop);
+  }
+}
+
+function drawSurfaceLine(ctx, surfaceScreenY, elapsedTime) {
+  if (surfaceScreenY < -WATER_SURFACE_LINE_HEIGHT_PX || surfaceScreenY >= CANVAS_HEIGHT) return;
+  const shift = Math.floor(elapsedTime / WATER_SURFACE_WAVE_SHIFT_SECONDS);
+  for (let x = 0; x < CANVAS_WIDTH; x += WATER_SURFACE_WAVE_SEGMENT_WIDTH_PX) {
+    const patternIndex = (Math.floor(x / WATER_SURFACE_WAVE_SEGMENT_WIDTH_PX) + shift) % WATER_SURFACE_WAVE_PATTERN.length;
+    const y = surfaceScreenY + WATER_SURFACE_WAVE_PATTERN[patternIndex];
+    ctx.fillStyle = SEA_FOAM_COLOR;
+    ctx.fillRect(x, y, WATER_SURFACE_WAVE_SEGMENT_WIDTH_PX, WATER_SURFACE_LINE_HEIGHT_PX);
+  }
+}
+
+function drawLightRays(ctx, camera, elapsedTime) {
+  const sway = Math.sin(elapsedTime * 2 * Math.PI / LIGHT_RAY_SWAY_PERIOD_SECONDS) * LIGHT_RAY_SWAY_AMPLITUDE_PX;
+  const surfaceY = (0 - camera.y) * PIXELS_PER_METER;
+  const maxDepthPx = LIGHT_RAY_MAX_DEPTH * PIXELS_PER_METER;
+  for (let ray = 0; ray < LIGHT_RAY_COUNT; ray += 1) {
+    const centerX = ((ray + 1) * CANVAS_WIDTH) / (LIGHT_RAY_COUNT + 1) + sway;
+    for (let level = 0; level < LIGHT_RAY_ALPHA_LEVELS.length; level += 1) {
+      const depthTop = (LIGHT_RAY_MAX_DEPTH * level) / LIGHT_RAY_ALPHA_LEVELS.length;
+      const depthBottom = (LIGHT_RAY_MAX_DEPTH * (level + 1)) / LIGHT_RAY_ALPHA_LEVELS.length;
+      const y1 = surfaceY + depthTop * PIXELS_PER_METER;
+      const y2 = Math.min(surfaceY + maxDepthPx, surfaceY + depthBottom * PIXELS_PER_METER);
+      if (y2 <= 0 || y1 >= CANVAS_HEIGHT) continue;
+      const offset1 = depthTop * LIGHT_RAY_SLOPE_PX_PER_METER;
+      const offset2 = depthBottom * LIGHT_RAY_SLOPE_PX_PER_METER;
+      ctx.save();
+      ctx.globalAlpha = LIGHT_RAY_ALPHA_LEVELS[level];
+      ctx.fillStyle = LIGHT_RAY_COLOR;
+      ctx.beginPath();
+      ctx.moveTo(centerX + offset1 - LIGHT_RAY_WIDTH_PX / 2, y1);
+      ctx.lineTo(centerX + offset1 + LIGHT_RAY_WIDTH_PX / 2, y1);
+      ctx.lineTo(centerX + offset2 + LIGHT_RAY_WIDTH_PX / 2, y2);
+      ctx.lineTo(centerX + offset2 - LIGHT_RAY_WIDTH_PX / 2, y2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+function drawMarineSnow(ctx, camera, elapsedTime) {
+  const particles = createMarineSnowParticles();
+  const timeShift = elapsedTime * MARINE_SNOW_RISE_SPEED_PX_PER_SECOND;
+  ctx.fillStyle = MARINE_SNOW_COLOR;
+  for (const particle of particles) {
+    const x = ((particle.x - camera.x * PIXELS_PER_METER * MARINE_SNOW_CAMERA_SPEED_MULT) % CANVAS_WIDTH + CANVAS_WIDTH) % CANVAS_WIDTH;
+    const y = ((particle.y - camera.y * PIXELS_PER_METER * MARINE_SNOW_CAMERA_SPEED_MULT - timeShift) % CANVAS_HEIGHT + CANVAS_HEIGHT) % CANVAS_HEIGHT;
+    ctx.fillRect(Math.round(x), Math.round(y), MARINE_SNOW_SIZE_PX, MARINE_SNOW_SIZE_PX);
+  }
+}
+
+function drawBoat(ctx, spriteImages, camera, surfaceScreenY, elapsedTime) {
+  if (surfaceScreenY < -BOAT_HEIGHT_PX || surfaceScreenY > CANVAS_HEIGHT + BOAT_HEIGHT_PX) return;
+  const boatX = Math.round((BOAT_X - camera.x) * PIXELS_PER_METER) - BOAT_WIDTH_PX / 2;
+  const bob = Math.round(Math.sin(elapsedTime * 2 * Math.PI / BOAT_BOB_PERIOD_SECONDS) * BOAT_BOB_AMPLITUDE_PX);
+  const boatY = surfaceScreenY + BOAT_BOTTOM_BELOW_SURFACE_PX - BOAT_HEIGHT_PX + bob;
+  const boat = getLoadedSprite(spriteImages, 'boat');
+  if (boat) {
+    ctx.drawImage(boat, boatX, boatY, BOAT_WIDTH_PX, BOAT_HEIGHT_PX);
+  } else {
+    ctx.fillStyle = BOAT_FALLBACK_COLOR;
+    ctx.fillRect(boatX, boatY, BOAT_WIDTH_PX, BOAT_HEIGHT_PX);
+  }
+}
+
+function drawDiverBubble(ctx, diverScreenX, diverScreenY, elapsedTime) {
+  const age = elapsedTime % BUBBLE_PERIOD_SECONDS;
+  if (age >= BUBBLE_ACTIVE_DURATION_SECONDS) return;
+  ctx.fillStyle = BUBBLE_COLOR;
+  ctx.beginPath();
+  ctx.arc(diverScreenX, diverScreenY - age * BUBBLE_RISE_SPEED_PX_PER_SECOND, BUBBLE_RADIUS_PX, 0, 2 * Math.PI);
+  ctx.fill();
 }
 
 function drawDarknessMask(ctx, diver, camera, darkness, radiusMeters) {
