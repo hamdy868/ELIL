@@ -181,6 +181,10 @@ Next: **T20** (water, sky and boat) → **T15** (tuning, can be done by hand in 
 - AC: 5.18, 5.19, 5.20, 5.21, 5.22
 - Build: water in 6 depth color bands, the sky above the surface, the surface line, light rays, the boat sprite, and visual-only marine snow and bubbles with a separate cosmetic RNG. Remove the placeholder boat rectangle.
 
+**T21 Menu background returns after a dive** (est. 15 min) — *small fix*
+- Spec: 8.5, AC-8.16 (rewritten)
+- Build: the menu background is drawn whenever the main menu is the current screen, every time, including after a dive. It is never drawn on other screens. Do not use a one-way "disabled after Play" flag.
+
 **T17 UI polish** (est. 1 h 30)
 - Spec: 8.4, 8.7
 - AC: 8.18, 8.19, 8.20, 8.21 (8.8 to 8.16 must still pass)

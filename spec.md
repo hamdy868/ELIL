@@ -372,7 +372,7 @@ Purpose: the player must be able to learn every rule and the physics of the game
 | Simplified logo and seahorse | 2 | simpler than the full brand art |
 
 Draw priority: diver, then fish, then rocks. Use placeholders until sprites arrive.
-Provided asset: the main-menu background (`elil_menu_bg_exciting_lowres.png`, 384×216). The diver in that image is the author's own photo. **It is used on the main menu screen only, before Play is pressed. It must never appear during gameplay, on the Equipment screen, or on the result screen.** In-game, the diver is a separate sprite.
+Provided asset: the main-menu background (`elil_menu_bg_exciting_lowres.png`, 384×216). The diver in that image is the author's own photo. **It is drawn on the main menu screen only, and it appears EVERY time the main menu is shown, including when the player comes back to it after a dive. It is never drawn on any other screen: gameplay, Equipment, How to Play, Settings or the result screens.** In-game, the diver is a separate sprite.
 
 ## 9. Acceptance criteria
 
@@ -515,7 +515,7 @@ Each row must become an automated test (name contains the ID). Tolerances are in
 | AC-8.13 | Next / Back on the instructions screen | moves between the 7 pages; Back on page 1 or Esc returns to the main menu |
 | AC-8.14 | The controls page | lists all five inputs from section 6 |
 | AC-8.15 | Change `OXYGEN_MAX_BASE`, `SPEAR_RANGE` or `FLEE_DIST` values in `constants.js` | the instructions text shows the new values with no other edit |
-| AC-8.16 | Play is pressed | the main-menu background image is no longer drawn anywhere (gameplay, Equipment, results, instructions) |
+| AC-8.16 | The screen shown is the main menu / any other screen (gameplay, Equipment, How to Play, Settings, results) | the background image is drawn / it is not drawn. After a dive the player returns to the main menu and the image is drawn again |
 | AC-8.17 | A fish is caught | a floating text with its value rises above the diver for 1 s |
 | AC-8.18 | Main menu is drawn | the image `assets/elil_menu_bg_exciting_lowres.png` fills the screen and is visible around the menu panel |
 | AC-8.19 | Any screen is drawn | all text uses the pixel font at 8, 16 or 24 px and no other size |
